@@ -22,7 +22,8 @@ export default function About() {
           <p>The other {VEHICLES.length - CARS.length} cars have no 3D model. They are shown as drawings to scale from their length, height and wheelbase, with a generic outline for their body type.</p>
 
           <h2 className="head">The figures</h2>
-          <p>Power is given in metric horsepower (PS). Performance and weight are for the European version unless a price in dollars suggests otherwise, and they come from BMW’s published data and standard reference works. Sources sometimes disagree for older cars. Where a figure is not well documented the field stays empty.</p>
+          <p>Power is given in metric horsepower (PS). Performance and weight are for the European version unless a price in dollars suggests otherwise. The figures were compiled for this site. Most launch prices of the older cars, and the main figures of the cars in 3D, were checked against BMW Group Classic, BMW press releases and car databases. The rest have not been checked one by one, so look up the original source before you rely on a number.</p>
+          <p>Sources often disagree about older cars, for example on weight or on how many were built. Where they did, BMW’s own figure was used. Where no figure could be found the field stays empty.</p>
           <p>Paint names and codes are BMW’s own. Colours on a screen are only close to the real thing.</p>
 
           <h2 className="head">Picture quality</h2>

@@ -83,7 +83,7 @@ export function Nav() {
   const cur = (to: string) => (pathname.startsWith('/' + to.split('/')[1]) ? ('page' as const) : undefined);
   return (
     <>
-      <header className={`nav${filled ? ' filled' : ''}`}>
+      <header className={`nav${filled ? ' filled' : ''}${pathname.startsWith('/studio') ? ' room' : ''}`}>
         <Go to="/" className="brand">
           <Mark />
           The BMW Museum

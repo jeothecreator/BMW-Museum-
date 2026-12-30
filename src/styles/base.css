@@ -97,7 +97,8 @@ body[data-scrolls] .stage, body[data-scrolls] .stage canvas { touch-action: pan-
 
 /* ---------- navigation */
 .nav { position: fixed; inset: 0 0 auto 0; z-index: 30; height: var(--nav); display: flex; align-items: center; gap: 2rem; padding-inline: var(--gut); color: var(--ink); transition: background 0.35s, box-shadow 0.35s; }
-.nav.filled { background: rgb(245 246 247 / 0.92); backdrop-filter: blur(16px); box-shadow: 0 1px 0 var(--line); }
+.nav.filled { --ink: #16191d; --ink-2: #565e67; --line: rgb(22 25 29 / 0.14); --blue: #0066b1; color: var(--ink); background: rgb(245 246 247 / 0.92); backdrop-filter: blur(16px); box-shadow: 0 1px 0 var(--line); }
+[data-tone='night'] .nav.filled.room { --ink: #f3f5f7; --ink-2: #b4bcc4; --line: rgb(255 255 255 / 0.2); --blue: #6db6f2; background: rgb(20 23 27 / 0.9); }
 .brand { display: inline-flex; align-items: center; gap: 0.7rem; text-decoration: none; font-variation-settings: 'wdth' 112; font-weight: 520; letter-spacing: -0.01em; white-space: nowrap; min-height: 2.75rem; }
 .brand svg { width: 1.9rem; height: 1.9rem; }
 .nav ul { display: flex; gap: clamp(1rem, 2.1vw, 2.2rem); margin-left: auto; }

@@ -141,7 +141,7 @@ export default function Home() {
         <section className="beat">
           <div className="beat-in">
             <h2 className="title">Start with a 507</h2>
-            <p className="lede">Two hundred and fifty-two were built between 1956 and 1959, and every one lost money. Elvis Presley drove his in Germany.</p>
+            <p className="lede">Two hundred and fifty-one were built between 1956 and 1959, and every one lost money. Elvis Presley drove his in Germany.</p>
           </div>
         </section>
         <section className="beat">

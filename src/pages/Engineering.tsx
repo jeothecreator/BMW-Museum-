@@ -19,7 +19,7 @@ const TOPICS = [
   { id: 'engines', name: 'Engines', title: 'Inside the engine', text: 'Seven engines built from their real bore, stroke and firing order. Drag to look around, then take one apart.' },
   { id: 'turbo', name: 'Turbocharging', title: 'Borrowed energy', text: 'Exhaust gas drives a wheel, the wheel drives a second one, and that one pushes more air into the engine.' },
   { id: 'transmission', name: 'Transmission', title: 'One gear set, four ways to use it', text: 'An automatic gearbox never slides gears apart. It holds or joins parts of a set like this one. BMW’s eight-speed has four sets.' },
-  { id: 'suspension', name: 'Suspension', title: 'Keeping the tyre flat', text: 'The double-wishbone layout BMW uses at the front of its larger cars, from the first X5 (E70) onwards.' },
+  { id: 'suspension', name: 'Suspension', title: 'Keeping the tyre flat', text: 'The double-wishbone layout BMW uses at the front of its larger cars, starting with the second X5 of 2006.' },
   { id: 'brakes', name: 'Brakes', title: 'Speed into heat', text: 'A brake is a heat store. Stop from 200 km/h a few times in a row and watch what the disc has to swallow.' },
   { id: 'aerodynamics', name: 'Aerodynamics', title: 'Air has weight', text: 'The lines follow the shape of the M4 in this room. They explain the idea and are not a wind-tunnel measurement.' },
   { id: 'xdrive', name: 'xDrive', title: 'Four driven wheels', text: 'A clutch in the transfer case decides, many times a second, how much torque goes to the front axle.' },

@@ -77,7 +77,7 @@ export const CARS: CarModel[] = [
     ],
   },
   {
-    id: '507', vehicle: '507', name: 'BMW 507', short: '507', year: '1956', plate: 'M 507', line: 'Two hundred and fifty-two built. Every one a loss.', ...OPEN,
+    id: '507', vehicle: '507', name: 'BMW 507', short: '507', year: '1956', plate: 'M 507', line: 'Two hundred and fifty-one built. Every one a loss.', ...OPEN,
     paints: [p('Feather White', '#EDEAE0', 'solid'), p('Japan Red', '#9C1A1C', 'solid'), p('Silver', '#B8BCC0', 'metallic'), p('Black', '#0A0B0C', 'solid'), p('Pale blue', '#9DB4C4', 'solid')],
     stock: cfg({ paint: p('Silver', '#B8BCC0', 'metallic'), rim: 'steel', seat: 'vintage', leatherColor: '#8E1B1B', leatherColor2: '#8E1B1B', stitch: '#4C0C0C', trim: 'body', steering: 'wood', dash: '#1A1A1C' }),
     hotspots: [
