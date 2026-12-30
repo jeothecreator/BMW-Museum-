@@ -1,0 +1,71 @@
+"""BMW M4 Competition Coupe (G82), 2021. Tall vertical kidneys, S58 straight six."""
+from .. import details as D
+from .common import arch, flare, rect
+
+L = 2.857
+KID = [(0.018, 0.268, 0.03), (0.150, 0.262, 0.05), (0.222, 0.330, 0.06), (0.262, 0.560, 0.06), (0.232, 0.690, 0.05), (0.045, 0.722, 0.05)]
+LAMP = [(0.440, 0.612, 0.02), (0.72, 0.600, 0.05), (1.00, 0.628, 0.05), (1.235, 0.735, 0.02), (0.98, 0.728, 0.06), (0.455, 0.668, 0.02)]
+TAIL = [(0.36, 0.775, 0.02), (0.72, 0.752, 0.04), (0.96, 0.715, 0.04), (1.20, 0.775, 0.03), (1.13, 0.852, 0.05), (0.72, 0.862, 0.06), (0.37, 0.842, 0.02)]
+
+SPEC = dict(
+    id="g82-m4", L=L,
+    wheels=dict(rF=0.338, rR=0.340, yF=0.800, yR=0.790, wF=0.275, wR=0.285, rimF=0.2415, rimR=0.254, style="m_v"),
+    deck=[(-0.90, 0.600), (-0.83, 0.690), (-0.74, 0.755), (-0.50, 0.822), (0.0, 0.905), (0.50, 0.968), (0.80, 1.000),
+          (1.5, 0.985), (2.3, 1.005), (2.95, 1.040), (3.35, 1.055), (3.65, 1.062), (3.85, 1.050)],
+    deck_sm=0.045, crown=[(-0.8, 0.085), (0.0, 0.070), (0.7, 0.050), (2.5, 0.055), (3.8, 0.060)],
+    deck_ridges=[dict(y=[(-0.8, 0.27), (0.75, 0.46)], h=[(-0.80, 0.0), (-0.45, 0.022), (0.55, 0.020), (0.8, 0.0)], w=0.07, kind="step")],
+    W=[(-0.90, 0.735), (-0.5, 0.858), (0.0, 0.888), (0.8, 0.885), (1.6, 0.885), (2.4, 0.890), (3.1, 0.868), (3.90, 0.765)],
+    sec=[(0.12, -0.040), (0.22, -0.012), (0.32, -0.016), (0.46, -0.010), (0.60, 0.0), (0.72, 0.004), (0.84, -0.010), (0.97, -0.052), (1.10, -0.095)], sec_sm=0.03,
+    front_z=[(0.11, -0.800), (0.15, -0.862), (0.24, -0.872), (0.40, -0.866), (0.56, -0.846), (0.68, -0.800), (0.76, -0.735)],
+    front_y=[(0, 0), (0.25, 0.012), (0.50, 0.062), (0.75, 0.185), (0.90, 0.33)], front_sm=0.03,
+    rear_z=[(0.16, L + 0.88), (0.24, L + 0.990), (0.40, L + 1.040), (0.62, L + 1.055), (0.72, L + 1.020), (0.90, L + 1.010), (1.04, L + 1.030)],
+    rear_y=[(0, 0), (0.4, 0.016), (0.65, 0.070), (0.88, 0.20)], rear_sm=0.028,
+    bottom=[(-0.88, 0.115), (0, 0.135), (2.8, 0.140), (3.9, 0.195)],
+    r_shoulder=[(-0.8, 0.10), (0.5, 0.10), (2.4, 0.09), (3.8, 0.07)], r_front=0.17, r_rear=0.15, r_front_top=0.09, r_rear_top=0.030, r_bottom=0.04,
+    flares=[flare(0, 0.35, 0.60, 0.57, amp=0.052, soft=0.60, n=2.2), flare(L, 0.35, 0.76, 0.66, amp=0.058, soft=0.80, n=2.2)],
+    ridges=[dict(kind="ledge", z=0.800, slope=0.028, x0=0.20, x1=3.00, d=0.012, w=0.022, fade=0.60), dict(kind="groove", z=0.385, slope=0.045, x0=0.50, x1=2.35, d=0.016, w=0.045, fade=0.30)],
+    roof=[(0.60, 0.880), (0.80, 0.985), (1.50, 1.330), (1.70, 1.372), (2.00, 1.393), (2.35, 1.372), (2.62, 1.318), (3.28, 1.045), (3.45, 0.95)],
+    roof_sm=0.05, roof_crown=0.095, r_cant=0.085, r_join=0.022,
+    gw=[(0.6, 0.790), (1.5, 0.812), (2.3, 0.802), (3.4, 0.735)], belt=[(0.6, 0.980), (1.6, 0.985), (3.2, 1.03)], tumble=0.44, tumble_curve=0.34, ws_wrap=0.19, rw_wrap=0.15,
+    windshield=dict(x1=1.500, pillar=0.050, low=0.028), rear_window=dict(x0=2.615, pillar=0.100, low=0.028),
+    dlo=[(1.02, 1.008, 0.02), (1.60, 1.300, 0.12), (2.24, 1.308, 0.14), (2.86, 1.120, 0.04), (2.76, 1.044, 0.02)],
+    side_windows=[dict(on="F", x0=0.5, x1=[(1.0, 2.150), (1.3, 2.080)]), dict(on="body", x0=[(1.0, 2.185), (1.3, 2.115)], x1=3.3)],
+    doors=[dict(name="F", front=[(0.2, 0.66), (0.6, 0.625), (1.0, 0.72)], rear=[(0.2, 2.09), (0.9, 2.18), (1.3, 2.10)], bottom=0.262, top=0.975)], door_frame=0.018,
+    hood=dict(w=[(-0.8, 0.50), (-0.5, 0.70), (0.0, 0.775), (0.8, 0.785)], x0=[(0, -0.785), (0.35, -0.735), (0.60, -0.60), (0.80, -0.35)], x1=0.745, zmin=0.60, r0=0.05),
+    trunk=dict(w=[(3.1, 0.62), (3.95, 0.660)], x0=3.31, zlow=[(0, 0.700), (0.66, 0.700)], wrap=0.06),
+    roof_panel=dict(x0=1.58, x1=2.54),
+    arches=[arch(0, 0.338, 0.368), arch(L, 0.340, 0.370)],
+    window_trim=dict(mat="gloss_black", w=0.014, h=0.006),
+    details=[
+        dict(view="front", poly=KID, solid=True, depth=0.07, flat=True, back="grille", lim=0.3),
+        dict(view="front", poly=LAMP, solid=True, depth=0.05, lens="lens_clear", back="gloss_black", wall="gloss_black", lim=0.7),
+        dict(view="front", poly=[(0.40, 0.205), (0.74, 0.215), (0.98, 0.290), (1.00, 0.420), (0.80, 0.440), (0.44, 0.330)], r=0.04, depth=0.07, flat=True, back="grille", wall="gloss_black", lim=0.4),
+        dict(view="front", poly=[(-0.9, 0.140), (0.36, 0.140), (0.32, 0.225), (-0.9, 0.235)], r=0.03, depth=0.05, central=True, flat=True, back="grille", lim=0.3),
+        dict(view="rear", poly=TAIL, on=("body", "trunk"), depth=0.04, lens="lens_red", back="gloss_black", wall="gloss_black", lim=3.0),
+        dict(view="rear", poly=[(-0.9, 0.190), (0.66, 0.190), (0.80, 0.300), (0.62, 0.400), (-0.9, 0.420)], r=0.04, depth=0.045, central=True, flat=True, back="gloss_black", wall="gloss_black", lim=3.1),
+        dict(view="rear", poly=[(0.84, 0.420), (0.98, 0.430), (1.02, 0.600), (0.92, 0.600)], r=0.03, depth=0.04, back="grille", lim=3.1),
+        dict(view="side", poly=[(0.425, 0.560), (0.600, 0.600), (0.592, 0.690), (0.470, 0.690)], r=0.018, depth=0.025, back="grille"),
+    ],
+    cabin=dict(x0=0.56, x1=3.02, floor=0.205, dash="modern", dash_x=1.185, dash_z=0.985, seat_x=1.80, seat_y=0.385, seats="bucket", rear=dict(x=2.56, w=1.10, h=0.46, z=0.05, rests=False), wheel="m_modern", gear="m", ambient=True, console_w=0.115),
+    engine=dict(kind="i6t", x0=-0.70, x1=0.58, x=-0.36, z=0.42, floor=0.27, hw=0.64),
+    boot=dict(x0=3.10, x1=3.78, floor=0.48),
+    extras=[
+        lambda c: D.kidney(c, KID, n=9, frame="gloss_black", fw=0.016, fh=0.018, off=-0.022, vertical=False, slat="gloss_black", slat_h=0.014),
+        lambda c: [D.lamp(c, "front", u, z, r, recess=0.030, depth=0.04, style="projector", ring=None, lens=None) for u, z, r in ((0.600, 0.640, 0.026), (0.790, 0.652, 0.026))],
+        lambda c: D.bar(c, "front", [(0.500, 0.648), (0.530, 0.618), (0.665, 0.612), (0.685, 0.650)], "light_drl", w=0.010, h=0.012, off=-0.012),
+        lambda c: D.bar(c, "front", [(0.720, 0.655), (0.745, 0.622), (0.880, 0.632), (0.930, 0.680), (1.130, 0.715)], "light_drl", w=0.010, h=0.012, off=-0.012),
+        lambda c: D.slats(c, "front", [(0.42, 0.215), (0.74, 0.225), (0.97, 0.295), (0.99, 0.41), (0.80, 0.43), (0.45, 0.325)], 4, "gloss_black", vertical=False, off=-0.030, h=0.012, r=0.03),
+        lambda c: D.badge(c, "top", -0.765, 0.0, 0.041, "hood"),
+        lambda c: D.badge(c, "rear", 0.0, 0.895, 0.041, "trunk"),
+        lambda c: D.plate(c, "rear", 0.560),
+        lambda c: D.bar(c, "rear", [(0.395, 0.820), (0.72, 0.832), (1.05, 0.826), (1.14, 0.790), (0.98, 0.748), (0.86, 0.758)], "light_tail", w=0.016, h=0.012, off=-0.012),
+        lambda c: D.bar(c, "rear", [(0.41, 0.795), (0.72, 0.790), (0.90, 0.782)], "light_brake", w=0.018, h=0.008, off=-0.018),
+        lambda c: D.bar(c, "rear", [(0.94, 0.788), (1.08, 0.790)], "light_ind", w=0.018, h=0.008, off=-0.018),
+        lambda c: D.handle(c, 2.010, 0.845, "F", "bow", "paint"),
+        lambda c: D.mirror(c, 1.000, 0.995, "F", "m", 1.05),
+        lambda c: [D.exhaust(c, y, 0.285, 0.046, mat="gloss_black") for y in (0.430, 0.545)],
+        lambda c: D.fin(c, 2.48, 0.055, 0.15),
+        lambda c: D.wipers(c, 0.835),
+        lambda c: D.aero_kit(c, stock_spoiler="lip", tail=L + 0.99, tail_w=0.62, wing_z=1.34, skirt=(0.44, 2.40), lip_h=0.020),
+    ],
+)
