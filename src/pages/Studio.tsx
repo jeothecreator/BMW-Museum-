@@ -85,7 +85,7 @@ function Bench({ car }: { car: CarModel }) {
     const place = () => {
       const wide = innerWidth > 860;
       if (seat !== 'orbit') return director.offset(wide && !folded ? -0.12 : 0, 0);
-      director.offset(wide && !folded ? -0.13 : 0, wide ? 0.02 : folded ? 0 : 0.17);
+      director.offset(wide && !folded ? -0.13 : 0, wide ? 0.02 : folded ? 0 : -0.2);
     };
     place();
     addEventListener('resize', place);

@@ -7,6 +7,8 @@ export interface Moment {
   cars: string[];
   /** a year that gets a stop of its own on the line */
   major?: boolean;
+  /** a smaller entry between the big ones */
+  quiet?: boolean;
 }
 export const KINDS: Kind[] = ['Company', 'Design', 'Engines', 'Motorsport', 'M', 'Electric'];
 

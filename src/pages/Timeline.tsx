@@ -4,20 +4,25 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { KINDS, TIMELINE, type Kind } from '../data/timeline';
+import { QUIET } from '../data/years';
 import { vehicle } from '../data/vehicles';
 import { reducedMotion, useStage } from '../state/stage';
-import { Foot, useTitle } from '../ui/parts';
+import { Foot, Go, useTitle } from '../ui/parts';
 import { Card } from './Vehicle';
 
 gsap.registerPlugin(ScrollTrigger, useGSAP);
+/** how far down the screen a year becomes the current one */
+const line = () => innerHeight * (innerWidth > 860 ? 0.42 : 0.22);
 const Y0 = 1916, Y1 = 2026;
+/** one entry for every year */
+const ALL = [...TIMELINE, ...QUIET].sort((a, b) => a.year - b.year);
 
 export default function Timeline() {
   const { year } = useParams();
   useTitle('Timeline');
   useEffect(() => useStage.getState().enter('none'), []);
   const [kind, setKind] = useState<Kind | null>(null);
-  const list = useMemo(() => (kind ? TIMELINE.filter((m) => m.kind === kind) : TIMELINE), [kind]);
+  const list = useMemo(() => (kind ? ALL.filter((m) => m.kind === kind) : ALL), [kind]);
   const [at, setAt] = useState(Y0);
   const root = useRef<HTMLDivElement>(null), big = useRef<HTMLSpanElement>(null), thumb = useRef<HTMLElement>(null);
 
@@ -26,14 +31,14 @@ export default function Timeline() {
     let raf = 0;
     const read = () => {
       raf = 0;
-      const els = [...root.current!.querySelectorAll<HTMLElement>('.moment')], line = innerHeight * 0.42;
+      const els = [...root.current!.querySelectorAll<HTMLElement>('.moment')], at = line();
       let y = list[0].year, on = list[0].year;
       for (let i = 0; i < els.length; i++) {
-        const top = els[i].getBoundingClientRect().top - line;
+        const top = els[i].getBoundingClientRect().top - at;
         if (top <= 0) {
           on = list[i].year;
           const next = els[i + 1]?.getBoundingClientRect().top;
-          const f = next === undefined ? 0 : Math.max(0, Math.min(1, -top / (next - line - top)));
+          const f = next === undefined ? 0 : Math.max(0, Math.min(1, -top / (next - at - top)));
           // stay on the year while its text is being read, then run on to the next
           y = on + ((list[i + 1]?.year ?? on) - on) * Math.max(0, (f - 0.72) / 0.28);
         }
@@ -57,7 +62,7 @@ export default function Timeline() {
     const near = [...list].sort((a, b) => Math.abs(a.year - y) - Math.abs(b.year - y))[0];
     const el = document.getElementById(`y${near.year}`);
     if (!el) return;
-    scrollTo({ top: el.getBoundingClientRect().top + scrollY - innerHeight * 0.4 + 2, behavior: smooth && !reducedMotion() ? 'smooth' : 'auto' });
+    scrollTo({ top: el.getBoundingClientRect().top + scrollY - line() + 4, behavior: smooth && !reducedMotion() ? 'smooth' : 'auto' });
     history.replaceState(history.state, '', `/timeline/${near.year}`);
   };
   useEffect(() => {
@@ -93,19 +98,20 @@ export default function Timeline() {
           <div className="tl-year" aria-hidden="true"><span className="num" ref={big}>{Y0}</span></div>
           <ol>
             {list.map((m) => (
-              <li className="moment" id={`y${m.year}`} key={m.year} data-major={m.major}>
+              <li className="moment" id={`y${m.year}`} key={m.year} data-major={m.major} data-quiet={m.quiet}>
                 <p className="num when">{m.year}</p>
                 <h2 className="title">{m.title}</h2>
                 <p className="tag">{m.kind === 'M' ? 'BMW M' : m.kind}</p>
                 <p className="lede">{m.text}</p>
-                {m.cars.length > 0 && <ul className="cards">{m.cars.map((c) => <Card key={c} v={vehicle(c)!} />)}</ul>}
+                {m.quiet && m.cars.length > 0 && <p className="new">New: {m.cars.map((c, i) => <span key={c}>{i ? ', ' : ''}<Go className="link" to={`/vehicle/${c}`}>{vehicle(c)!.name}</Go></span>)}</p>}
+                {!m.quiet && m.cars.length > 0 && <ul className="cards">{m.cars.map((c) => <Card key={c} v={vehicle(c)!} />)}</ul>}
               </li>
             ))}
           </ol>
         </div>
         <nav className="ruler" aria-label="Years" ref={thumb}>
-          <div>
-            {TIMELINE.map((m) => {
+          <div onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); if (e.target === e.currentTarget) go(Math.round(Y0 + ((e.clientX - r.left) / r.width) * (Y1 - Y0))); }}>
+            {ALL.map((m) => {
               const dim = !!kind && m.kind !== kind;
               return <button type="button" key={m.year} style={{ left: `${((m.year - Y0) / (Y1 - Y0)) * 100}%` }} data-major={m.major} data-dim={dim} disabled={dim} aria-current={at === m.year ? 'step' : undefined} aria-label={`${m.year}, ${m.title}`} title={`${m.year}: ${m.title}`} onClick={() => go(m.year)} />;
             })}

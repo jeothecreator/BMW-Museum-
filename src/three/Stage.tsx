@@ -114,6 +114,7 @@ export default function Stage() {
         onCreated={({ gl }) => {
           gl.toneMapping = NeutralToneMapping;
           gl.setClearColor(0xeef0f2);
+          gl.domElement.addEventListener('webglcontextlost', () => useStage.getState().set({ error: 'lost' }));
         }}
       >
         <Runner />

@@ -39,3 +39,14 @@ export interface CarConfig {
   ambient: string;
   steering: WheelStyle;
 }
+
+/** Which lamps of the car are lit. */
+export interface LightState {
+  drl: boolean;
+  head: boolean;
+  tail: boolean;
+  brake: boolean;
+  hazard: boolean;
+  fog: boolean;
+}
+export const LIGHTS_OFF: LightState = { drl: false, head: false, tail: false, brake: false, hazard: false, fog: false };

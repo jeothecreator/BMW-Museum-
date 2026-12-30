@@ -165,7 +165,10 @@ function Sprint({ cars, hue }: { cars: Vehicle[]; hue: (id: string) => string })
     // a new set of cars mounts a new sprint
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run]);
-  if (field.length < 2) return null;
+  if (field.length < 2) {
+    const none = cars.filter((v) => v.t100 === null).map((v) => v.name).join(' and ');
+    return <p className="lede">No race this time: there is no 0 to 100 km/h figure on record for the {none}.</p>;
+  }
   return (
     <section className="sprint" ref={el}>
       <header>

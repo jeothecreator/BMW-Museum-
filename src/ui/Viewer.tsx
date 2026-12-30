@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { carById, type Hotspot } from '../data/cars';
 import { reducedMotion, useStage } from '../state/stage';
-import type { Hinge, LightState } from '../three/car';
+import type { LightState } from '../data/types';
+import type { Hinge } from '../three/car';
 import { director } from '../three/director';
 import { goTo, inspect, isMirror, leaveSeat, openPart, partLabel, project, REAR_ENGINE, spot, togglePart, type ViewId } from '../three/views';
 import { world } from '../three/world';
@@ -113,6 +114,11 @@ export function Dock({ id, room, children }: { id: string; room: string; childre
       removeEventListener('keydown', esc);
     };
   }, [pane]);
+  const lift = !!pane && view === 'orbit';
+  useEffect(() => {
+    director.raise(lift && innerWidth <= 860);
+    return () => director.raise(false);
+  }, [lift]);
   const tab = (p: Pane, icon: string, t: string) => (
     <button type="button" aria-expanded={pane === p} aria-controls="dock-pane" onClick={() => setPane(pane === p ? null : p)}>
       <Icon n={icon} />

@@ -1,8 +1,10 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { createBrowserRouter, Outlet, RouterProvider, ScrollRestoration } from 'react-router-dom';
-import Stage from './three/Stage';
 import { Nav, Veil } from './ui/parts';
+import { Broken, canDraw, Trouble } from './ui/Trouble';
+import { useStage } from './state/stage';
 
+const Stage = lazy(() => import('./three/Stage'));
 const Home = lazy(() => import('./pages/Home'));
 const Museum = lazy(() => import('./pages/Museum'));
 const Hall = lazy(() => import('./pages/Hall'));
@@ -16,11 +18,21 @@ const About = lazy(() => import('./pages/About'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 function Shell() {
+  // the 3D engine is fetched with the first page that needs it, and then stays
+  const wanted = useStage((s) => s.scene !== 'none'), [used, setUsed] = useState(false);
+  useEffect(() => {
+    if (wanted) setUsed(true);
+  }, [wanted]);
+  const [able] = useState(canDraw), visit = useStage((s) => s.visit);
+  useEffect(() => {
+    if (wanted && !able) useStage.getState().set({ error: 'webgl' });
+  }, [wanted, able, visit]);
   return (
     <>
       <a className="skip" href="#content">Skip to content</a>
-      <Stage />
+      <Suspense fallback={null}>{able && (wanted || used) && <Stage />}</Suspense>
       <Nav />
+      <Trouble />
       <div id="content" tabIndex={-1}>
         <Suspense fallback={null}>
           <Outlet />
@@ -35,6 +47,7 @@ function Shell() {
 const router = createBrowserRouter([
   {
     element: <Shell />,
+    errorElement: <Broken />,
     children: [
       { path: '/', element: <Home /> },
       { path: '/museum', element: <Museum /> },

@@ -21,6 +21,7 @@ class Director {
   baseFov = 34;
   /** shift of the picture, as a share of the screen, that makes room for a panel */
   shift = { x: 0, y: 0 };
+  lifted = { t: 0 };
   private tl: gsap.core.Tween | null = null;
   private room: HallInfo | null = null;
   private limit = 9;
@@ -243,14 +244,19 @@ class Director {
   offset(x: number, y: number, dur = 0.9) {
     gsap.to(this.shift, { x, y, duration: reducedMotion() ? 0 : dur, ease: 'power2.inOut', overwrite: true });
   }
+  /** On a phone an open panel covers the lower half: hold the car above it. */
+  raise(on: boolean) {
+    gsap.to(this.lifted, { t: on ? 1 : 0, duration: reducedMotion() ? 0 : 0.6, ease: 'power2.out', overwrite: true });
+  }
   applyShift(w: number, h: number) {
     const cam = this.camera;
     if (!cam) return;
-    if (Math.abs(this.shift.x) < 1e-4 && Math.abs(this.shift.y) < 1e-4) {
+    const x = this.shift.x, y = this.shift.y + (Math.min(this.shift.y, -0.24) - this.shift.y) * this.lifted.t;
+    if (Math.abs(x) < 1e-4 && Math.abs(y) < 1e-4) {
       if (cam.view?.enabled) cam.clearViewOffset();
       return;
     }
-    cam.setViewOffset(w, h, -this.shift.x * w, -this.shift.y * h, w, h);
+    cam.setViewOffset(w, h, -x * w, -y * h, w, h);
   }
 }
 const tmp = new Vector3(), tmp2 = new Vector3();

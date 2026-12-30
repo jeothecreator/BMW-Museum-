@@ -2,7 +2,8 @@ import { Vector3 } from 'three';
 import type { Hotspot } from '../data/cars';
 import { carById } from '../data/cars';
 import { reducedMotion, useStage } from '../state/stage';
-import type { Hinge, LightState } from './car';
+import type { LightState } from '../data/types';
+import type { Hinge } from './car';
 import { director, type Shot } from './director';
 import { world } from './world';
 

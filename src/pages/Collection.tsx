@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { DRIVE, FUEL, LAYOUT, VEHICLES, type Vehicle } from '../data/vehicles';
 import { useStage } from '../state/stage';
-import { Foot, Go, useTitle } from '../ui/parts';
+import { Foot, Go, Icon, useTitle } from '../ui/parts';
 import { Card } from './Vehicle';
 
 const uniq = (f: (v: Vehicle) => string | null) => [...new Set(VEHICLES.map(f).filter(Boolean) as string[])];
@@ -30,7 +30,11 @@ export default function Collection() {
   useTitle('Collection');
   useEffect(() => useStage.getState().enter('none'), []);
   const [sp, setSp] = useSearchParams();
-  const get = (k: string) => sp.get(k) ?? '';
+  const get = (k: string) => {
+    // an address someone mistyped should not hide every car
+    const x = sp.get(k) ?? '', f = FILTERS.find((o) => o.key === k);
+    return f && !f.opts.some(([o]) => o === x) ? '' : x;
+  };
   const put = (k: string, v: string) =>
     setSp((p) => {
       if (v) p.set(k, v);
@@ -45,7 +49,7 @@ export default function Collection() {
     const [, val, dir] = SORTS[sort];
     return VEHICLES.filter((v) => {
       if (only && !v.model) return false;
-      for (const f of FILTERS) if (sp.get(f.key) && f.of(v) !== sp.get(f.key)) return false;
+      for (const f of FILTERS) if (get(f.key) && f.of(v) !== get(f.key)) return false;
       const text = `${v.full} ${v.gen ?? ''} ${v.series} ${v.body} ${v.engine ?? ''} ${LAYOUT[v.layout]} ${FUEL[v.fuel]}`.toLowerCase();
       return words.every((w) => text.includes(w) || (/^(19|20)\d\d$/.test(w) && +w >= v.from && +w <= (v.to ?? 2026)));
     }).sort((a, b) => {
@@ -77,8 +81,9 @@ export default function Collection() {
           <div className="wrap">
             <label className="sr" htmlFor="q">Search</label>
             <input id="q" type="search" placeholder="Search by name, code, engine or year" value={get('q')} onChange={(e) => put('q', e.target.value)} />
+            <label className="check"><input type="checkbox" checked={only} onChange={(e) => put('model', e.target.checked ? '1' : '')} /><span>3D models only</span></label>
             <details className="more" open={innerWidth > 860 || undefined}>
-              <summary>Filters</summary>
+              <summary><Icon n="plus" />Filter and sort</summary>
               <div>
                 {FILTERS.map((f) => (
                   <label key={f.key}><span>{f.label}</span>
@@ -94,10 +99,9 @@ export default function Collection() {
                 <label><span>Group by</span>
                   <select value={by} onChange={(e) => put('by', e.target.value === 'era' ? '' : e.target.value)}>{Object.entries(GROUPS).map(([k, [t]]) => <option key={k} value={k}>{t}</option>)}</select>
                 </label>
-                <label className="check"><input type="checkbox" checked={only} onChange={(e) => put('model', e.target.checked ? '1' : '')} /><span>3D models only</span></label>
               </div>
             </details>
-            <p className="count" aria-live="polite"><span className="num">{list.length}</span> {list.length === 1 ? 'car' : 'cars'}{used && <button type="button" className="link" onClick={() => setSp(picks.length ? { pick: picks.join(',') } : {}, { replace: true, preventScrollReset: true })}>Clear filters</button>}</p>
+            <p className="count" aria-live="polite"><span className="num">{list.length} {list.length === 1 ? 'car' : 'cars'}</span>{used && <button type="button" className="link" onClick={() => setSp(picks.length ? { pick: picks.join(',') } : {}, { replace: true, preventScrollReset: true })}>Clear filters</button>}</p>
           </div>
         </div>
         <div className="wrap results">

@@ -68,7 +68,7 @@
 .spot-card .end { margin-left: auto; }
 
 /* side sheet */
-.drawer { right: 0; top: 0; bottom: 0; width: min(27rem, 100vw); z-index: 32; background: var(--panel); color: var(--ink); padding: 1.4rem 2rem 3rem; overflow: auto; display: grid; align-content: start; gap: 0.9rem; animation: slidein 0.6s var(--ease) both; }
+.drawer { right: 0; top: 0; bottom: 0; width: min(27rem, 100vw); z-index: 32; background: var(--panel-over); color: var(--ink); padding: calc(var(--nav) + 0.4rem) 2rem 3rem; overflow: auto; display: grid; align-content: start; gap: 0.9rem; animation: slidein 0.6s var(--ease) both; }
 @keyframes slidein { from { transform: translateX(100%); } }
 .drawer .round { justify-self: end; background: transparent; backdrop-filter: none; }
 .drawer h3 { margin-top: 1.4rem; font-size: 1.05rem; }
@@ -92,7 +92,7 @@
   .dock { left: 0; right: 0; bottom: 0; }
   .dock-bar { border-radius: 0; padding-bottom: env(safe-area-inset-bottom); overflow-x: auto; }
   .dock-bar button { flex: 1; min-width: 3.3rem; font-size: 0.8rem; border-radius: 0 !important; }
-  .dock-pane { left: 0.6rem; right: 0.6rem; width: auto; max-height: 42svh; background: var(--panel); }
+  .dock-pane { left: 0.6rem; right: 0.6rem; width: auto; max-height: 42svh; background: var(--panel-over); }
   .portal { top: calc(var(--nav) + 0.4rem); transform: none; padding: 0 0.3rem; }
   .portal span { display: none; }
   .portal.back { left: auto; right: calc(var(--gut) + 2.6rem); }
@@ -108,7 +108,7 @@
 .studio .dock { right: auto; left: var(--gut); }
 .studio .dock-pane { right: auto; left: 0; }
 .studio .spot-card { right: auto; left: var(--gut); }
-.bench { right: 0; top: 0; bottom: 0; width: 23.5rem; z-index: 4; background: var(--panel); box-shadow: -1px 0 0 var(--line); display: grid; grid-template-rows: auto 1fr auto; padding-top: var(--nav); transition: transform 0.7s var(--ease); }
+.bench { right: 0; top: 0; bottom: 0; width: 23.5rem; z-index: 4; background: var(--panel-over); box-shadow: -1px 0 0 var(--line); display: grid; grid-template-rows: auto 1fr auto; padding-top: var(--nav); transition: transform 0.7s var(--ease); }
 [data-folded='true'] .bench { transform: translateX(calc(100% - 3.4rem)); }
 [data-folded='true'] .bench-body, [data-folded='true'] .bench footer, [data-folded='true'] .bench-tabs [role='tab'] { visibility: hidden; }
 .bench-tabs { display: flex; align-items: center; padding: 0.5rem 1.5rem 0; gap: 1.2rem; border-bottom: 1px solid var(--line); }
@@ -156,7 +156,7 @@
   .bench-tabs { padding: 0.3rem 1.2rem 0; gap: 1.3rem; }
   .bench-body { padding-inline: 1.2rem; }
   .bench footer { padding: 0.5rem 1.2rem; }
-  .studio .dock { left: 0; z-index: 5; }
+  .studio .dock { left: 0; right: 0; transform: none; z-index: 5; }
   .studio .dock-pane { bottom: 100%; }
   .studio .spot-card { left: 0.8rem; bottom: calc(38svh + 5rem); }
 }
@@ -195,9 +195,20 @@
 .lab .spot-card .head { padding-right: 2.4rem; }
 @media (max-width: 860px) {
   .lab-topics { left: 0; right: 0; padding-inline: var(--gut); background: var(--glass); backdrop-filter: blur(14px); }
-  .lab-panel { left: 0; right: 0; width: auto; top: auto; bottom: 0; height: 48svh; background: var(--panel); box-shadow: 0 -1px 0 var(--line); padding: 1.2rem var(--gut) 2rem; }
+  .lab-panel { left: 0; right: 0; width: auto; top: auto; bottom: 0; height: 48svh; background: var(--panel-over); box-shadow: 0 -1px 0 var(--line); padding: 1.2rem var(--gut) 2rem; }
   .lab .spot-card { bottom: calc(48svh + 0.7rem); }
   .lab-night { bottom: calc(48svh + 0.8rem); }
   .lab-panel .title { font-size: 1.6rem; }
 }
 @media (max-height: 640px) and (min-width: 861px) { .portal { top: 34%; } }
+
+/* ---------- when the 3D room cannot be shown */
+.trouble { position: absolute; z-index: 6; top: 22svh; right: var(--gut); width: min(30rem, 44vw); display: grid; gap: 0.9rem; color: #16191d; }
+.trouble figure { margin: 0 0 0.6rem; }
+.trouble img { width: 100%; }
+.trouble .row { margin-top: 0.5rem; }
+body:has(.bench) .trouble { right: calc(23.5rem + var(--gut)); }
+@media (max-width: 860px) {
+  .trouble, body:has(.bench) .trouble { top: 5.5rem; left: var(--gut); right: var(--gut); width: auto; gap: 0.5rem; }
+  .trouble figure { display: none; }
+}

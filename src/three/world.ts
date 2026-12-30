@@ -48,9 +48,15 @@ class World {
   quality: Quality = 'high';
   time = 0;
 
+  private waiting: (() => void)[] = [];
+  /** Pages may ask for a scene before the canvas has been set up. */
+  private canvas() {
+    return this.scene ? Promise.resolve() : new Promise<void>((r) => this.waiting.push(r));
+  }
   attach(gl: WebGLRenderer, scene: Scene) {
     this.gl = gl;
     this.scene = scene;
+    this.waiting.splice(0).forEach((f) => f());
     scene.environmentIntensity = 0.8;
     this.env = new EnvBlend(gl);
     this.carEnv = new EnvBlend(gl, true);
@@ -111,6 +117,7 @@ class World {
       const [asset, day, night] = await Promise.all([tick(loadHall(spec.room)), tick(loadPano(`/halls/${spec.room}.day.env.webp`)), tick(loadPano(`/halls/${spec.room}.night.env.webp`))]);
       if (token !== this.token) return;
       const lead = first ? await tick(CarRig.create(first.id, carById(first.id)?.short ?? '')) : null;
+      await this.canvas();
       if (token !== this.token) return void lead?.dispose();
       const scene = this.scene!, gl = this.gl!;
       this.clear();
@@ -138,7 +145,7 @@ class World {
       }
       this.whole = true;
     } catch (e) {
-      if (token === this.token) useStage.getState().set({ error: e instanceof Error ? e.message : String(e) });
+      if (token === this.token) useStage.getState().set({ error: 'load' });
       console.error(e);
     }
   }

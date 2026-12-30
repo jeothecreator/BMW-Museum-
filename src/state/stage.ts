@@ -1,6 +1,5 @@
 import { create } from 'zustand';
-import type { CarConfig } from '../data/types';
-import { LIGHTS_OFF, type LightState } from '../three/car';
+import { LIGHTS_OFF, type CarConfig, type LightState } from '../data/types';
 import { stockConfig } from '../data/cars';
 
 export type SceneKind = 'none' | 'atrium' | 'hall' | 'studio' | 'lab';
@@ -53,7 +52,8 @@ interface Stage {
   placed: number;
   loaded: number;
   total: number;
-  error: string | null;
+  /** why the room cannot be shown */
+  error: 'webgl' | 'lost' | 'load' | null;
   night: Record<string, boolean>;
   quality: Quality;
   view: View;

@@ -1,3 +1,4 @@
+import { LIGHTS_OFF, type LightState } from '../data/types';
 import { Color, Group, Matrix4, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry, Quaternion, Vector3, type Material, type MeshStandardMaterial } from 'three';
 import gsap from 'gsap';
 import type { CarConfig } from '../data/types';
@@ -14,15 +15,6 @@ export interface Hinge {
   angle: number;
   value: number;
 }
-export interface LightState {
-  drl: boolean;
-  head: boolean;
-  tail: boolean;
-  brake: boolean;
-  hazard: boolean;
-  fog: boolean;
-}
-export const LIGHTS_OFF: LightState = { drl: false, head: false, tail: false, brake: false, hazard: false, fog: false };
 
 type Extras = { kind?: string; axis?: number[]; angle?: number; style?: string; side?: string; axle?: string; radius?: number; width?: number; rim?: number; tilt?: number; scale?: number; group?: string; label?: string; stock?: boolean };
 const ex = (o: Object3D) => o.userData as Extras;

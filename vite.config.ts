@@ -5,13 +5,16 @@ export default defineConfig({
   plugins: [react()],
   build: {
     target: 'es2022',
-    chunkSizeWarningLimit: 900,
-    rollupOptions: {
+    chunkSizeWarningLimit: 1200,
+    rolldownOptions: {
       output: {
-        manualChunks(id: string) {
-          if (/node_modules\/(three|postprocessing)\//.test(id)) return 'three';
-          if (/node_modules\/(@react-three|three-stdlib|camera-controls|troika|maath)/.test(id)) return 'r3f';
-          if (/node_modules\/(react|react-dom|react-router|react-router-dom|scheduler|zustand|gsap|@gsap)\//.test(id)) return 'vendor';
+        codeSplitting: {
+          // otherwise React ends up in the 3D chunk, and pages of plain text have to load all of it
+          includeDependenciesRecursively: false,
+          groups: [
+            { name: 'three', test: /node_modules\/(three|three-mesh-bvh|camera-controls|@react-three|its-fine|react-use-measure|suspend-react)\/.*\.m?js$/ },
+            { name: 'vendor', test: /node_modules\/.*\.m?js$/ },
+          ],
         },
       },
     },

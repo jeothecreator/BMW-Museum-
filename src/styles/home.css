@@ -12,7 +12,7 @@
 .door-labels li { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; white-space: nowrap; font-size: 0.92rem; will-change: transform; }
 .door-labels b { font-size: 1.7rem; font-weight: 380; font-variation-settings: 'wdth' 116; line-height: 1.1; }
 
-.home-solid { position: relative; z-index: 2; background: var(--paper); }
+.home-solid { position: relative; z-index: 2; background: var(--paper-over); }
 .lineup { min-height: 100svh; display: flex; flex-direction: column; justify-content: center; gap: clamp(3rem, 12svh, 8rem); overflow: hidden; padding-block: 5rem; }
 .lineup header { display: grid; gap: 1rem; width: 100%; }
 .lineup ol { display: flex; align-items: flex-end; gap: clamp(1.5rem, 3vw, 3.5rem); padding-inline: var(--gut); width: max-content; border-bottom: 1px solid var(--line-strong); --m: clamp(5rem, 8.4vw, 9.5rem); }

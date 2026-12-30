@@ -102,10 +102,12 @@ export default function Home() {
   useGSAP(
     () => {
       ScrollTrigger.create({ trigger: '.home-solid', start: 'top top', onToggle: (s) => useStage.getState().set({ covered: s.isActive }), end: 'bottom -100%' });
+      // on a phone the text sits below the car, so it has to be gone before it reaches it
+      const phone = innerWidth <= 860, into = phone ? ['top 26%', 'top 2%'] : ['top 55%', 'top 15%'], out = phone ? ['bottom 98%', 'bottom 80%'] : ['bottom 80%', 'bottom 45%'];
       gsap.utils.toArray<HTMLElement>('.rail .beat').forEach((el) => {
         const inner = el.querySelector('.beat-in')!;
-        if (el.dataset.first === undefined) gsap.fromTo(inner, { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, ease: 'none', scrollTrigger: { trigger: el, start: 'top 55%', end: 'top 15%', scrub: 0.4 } });
-        if (el.dataset.last === undefined) gsap.fromTo(inner, { autoAlpha: 1, y: 0 }, { autoAlpha: 0, y: -40, ease: 'none', immediateRender: false, scrollTrigger: { trigger: el, start: 'bottom 80%', end: 'bottom 45%', scrub: 0.4 } });
+        if (el.dataset.first === undefined) gsap.fromTo(inner, { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, ease: 'none', scrollTrigger: { trigger: el, start: into[0], end: into[1], scrub: 0.4 } });
+        if (el.dataset.last === undefined) gsap.fromTo(inner, { autoAlpha: 1, y: 0 }, { autoAlpha: 0, y: -40, ease: 'none', immediateRender: false, scrollTrigger: { trigger: el, start: out[0], end: out[1], scrub: 0.4 } });
       });
       const mm = gsap.matchMedia();
       mm.add('(min-width: 861px) and (prefers-reduced-motion: no-preference)', () => {
