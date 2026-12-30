@@ -52,21 +52,26 @@ SPEC = dict(
 )
 
 
-def lamps(c):
+def lamps(c, x=-0.395, y=0.330, z=0.700, r=0.098, ln=0.28, stalk=None):
     """Headlamps faired in between the radiator and the wings."""
     import numpy as np
     from ..geom import lathe, torus, disc
 
-    p = np.array([-0.395, 0.330, 0.700])
-    shell = lathe([(0.0, 0.098), (0.05, 0.100), (0.13, 0.086), (0.22, 0.052), (0.28, 0.0)], 40, "x", 60)
+    p = np.array([x, y, z])
+    k = r / 0.098
+    if stalk:
+        from ..geom import tube
+
+        c.both("body", "paint", tube([p + [ln * 0.4, 0, 0], np.array(stalk)], [0.026, 0.034], 16))
+    shell = lathe([(0.0, r), (ln * 0.18, r * 1.02), (ln * 0.46, r * 0.88), (ln * 0.78, r * 0.53), (ln, 0.0)], 40, "x", 60)
     c.both("body", "paint", shell.moved(p))
-    c.both("body", "chrome", torus(p, (-1, 0, 0), 0.098, 0.009, 48, 10))
-    bowl = lathe([(0.0, 0.094), (0.03, 0.082), (0.055, 0.045), (0.06, 0.0)], 40, "x", 60)
+    c.both("body", "chrome", torus(p, (-1, 0, 0), r, 0.009 * k, 48, 10))
+    bowl = lathe([(0.0, r * 0.96), (0.03, r * 0.84), (0.055, r * 0.46), (0.06, 0.0)], 40, "x", 60)
     c.both("body", "light_housing", bowl.flip().moved(p))
-    c.both("body", "light_head", disc(p + [0.040, 0, 0], (-1, 0, 0), 0.036, 24, bulge=0.010))
-    c.both("body", "lens_clear", disc(p, (-1, 0, 0), 0.094, 40, bulge=0.018))
-    for sg in (1,):
-        q = c.B.on_front(0.0, 0.40)[0]
+    c.both("body", "light_head", disc(p + [0.040, 0, 0], (-1, 0, 0), 0.036 * k, 24, bulge=0.010))
+    c.both("body", "lens_clear", disc(p, (-1, 0, 0), r * 0.96, 40, bulge=0.018))
+    if stalk:
+        return
     c.both("body", "chrome", lathe([(0, 0), (0, 0.022), (0.05, 0.016), (0.06, 0)], 20, "x", 50).moved([-0.30, 0.585, 0.735]))
 
 

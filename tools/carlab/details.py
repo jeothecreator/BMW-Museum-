@@ -23,7 +23,7 @@ def lamp(car, view, u, v, r, *, node="body", recess=0.012, depth=0.05, style="ha
     a = np.linspace(0, 2 * np.pi, 24, endpoint=False)
     ring_p = np.stack([0 * a, np.cos(a) * r * 1.06, np.sin(a) * r * 1.06], 1)
     if proud:  # free-standing lamp: sit half out of the wing, with its own shell behind
-        while np.mean(car.B(c + ring_p)) < 0.012:
+        while np.percentile(car.B(c + ring_p), 15) < 0.003:
             c = c + np.array([s, 0, 0]) * 0.004
         sh = lathe([(-0.002, r * 1.05), (0.03, r * 1.10), (0.10, r * 1.06), (0.20, r * 0.80), (0.26, 0.0)], 44, "x", 60)
         car.both(node, "paint", _facing(sh, s).moved(c))

@@ -53,6 +53,7 @@ class Body:
             self.xm = g("roof_mid", self.L * 0.55)
             self.r_cant = g("r_cant", 0.10)
             self.r_join = g("r_join", 0.03)
+            self.x_tail = max(p[1] for p in S["rear_z"])
         self.open = g("open", False)
 
     @staticmethod
@@ -130,6 +131,7 @@ class Body:
 
     def gh(self, P):
         f = smax(self.top_gh(P), self.side_gh(P), self.r_cant)
+        f = np.maximum(f, P[:, 0] - self.x_tail + self.rear_y(np.abs(P[:, 1])) + 0.03)  # never runs out past the tail
         return np.maximum(f, self.zbelt(P[:, 0]) - 0.22 - P[:, 2])  # stops inside the lower body
 
     def wells(self, P, grow=0.035):
@@ -277,6 +279,17 @@ class Car:
         x0, x1 = as_curve(d["front"], 0.03), as_curve(d["rear"], 0.03)
         zb = as_curve(d.get("bottom", 0.27), 0.05)
         zt = as_curve(d.get("top", 0.9), 0.05)
+        if dlo is not None:  # the door always reaches up to its own window, leaving no strip of body behind
+            q = round_poly(S["dlo"], 0.03)
+            gx = np.linspace(q[:, 0].min() + 0.02, q[:, 0].max() - 0.02, 60)
+            low = []
+            for g in gx:
+                a, b = q[:, 0] - g, np.roll(q[:, 0], -1) - g
+                k = np.where(a * b <= 0)[0]
+                low.append(min(q[j, 1] + a[j] / (a[j] - b[j] + 1e-12) * (np.roll(q[:, 1], -1)[j] - q[j, 1]) for j in k))
+            low = np.array(low) - frame + 0.012
+            base = zt
+            zt = lambda x: np.where((x > gx[0]) & (x < gx[-1]), np.maximum(base(x), np.interp(x, gx, low)), base(x))
 
         def f(P):
             x, z = P[:, 0], P[:, 2]
@@ -551,7 +564,7 @@ class Car:
                 rr, wd = n.extras["rim"], n.extras["width"]
                 ms = [(m, g.scaled((rr, wd, rr)) if n.extras["side"] == "R" else g.scaled((rr, wd, rr)).mirrored()) for m, g in q]
             elif k == "seat":
-                ms = cache.setdefault("s" + n.extras["style"], parts.seat(n.extras["style"]))
+                ms = [(m, g.scaled((1, 1, n.extras.get("scale", 1)))) for m, g in cache.setdefault("s" + n.extras["style"], parts.seat(n.extras["style"]))]
             elif k == "steering":
                 ms = [(m, g.rotated((0, 1, 0), -n.extras["tilt"])) for m, g in parts.steering(n.extras["style"])]
             else:
@@ -568,7 +581,7 @@ class Car:
             rear = d.get("rear_hinged", False)
             c = as_curve(d["rear" if rear else "front"], 0.03)
             x = float(c(z)) + (-0.02 if rear else 0.02)
-            y = float(B.on_side(x, z)[0, 1]) - 0.035
+            y = d.get("hinge_y") or float(B.on_side(x, z)[0, 1]) - 0.035
             for s, sg in (("R", 1), ("L", -1)):
                 ax = np.array(d.get("axis", (0, 0, 1)), float) * [1, sg, 1]
                 self.node(f"door_{d['name']}{s}", "car", (x, sg * y, z), kind="door", axis=ax.tolist(), angle=sg * d.get("angle", 66) * (-1 if rear else 1), side=s)
@@ -686,7 +699,7 @@ class Car:
         # walk the loop in runs of equal ownership
         brk = np.where(owner != np.roll(owner, 1))[0]
         if len(brk) == 0:
-            self.both("body", tr.get("mat", "chrome"), sweep(P, N, True, prof, smooth=1))
+            self.both("body" if owner[0] < 0 else "door_" + self.S["doors"][owner[0]]["name"] + "{s}", tr.get("mat", "chrome"), sweep(P, N, True, prof, smooth=1))
             return
         for a, b in zip(brk, np.r_[brk[1:], brk[0] + n]):
             idx = np.arange(a, b) % n

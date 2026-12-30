@@ -152,7 +152,7 @@ def props(car):
     c2 = []
     for n in car.nodes.values():
         if n.extras.get("kind") == "seat":
-            c2 += [m.moved(n.pivot) for _, m in parts.seat(n.extras["style"])[:4]]
+            c2 += [m.scaled((1, 1, n.extras.get("scale", 1))).moved(n.pivot) for _, m in parts.seat(n.extras["style"])[:4]]
     return c2
 
 

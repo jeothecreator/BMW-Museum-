@@ -56,7 +56,7 @@ def _wells(car):
     B = car.B
     for a in car.S["arches"]:
         r = min(a["rx"], a["rz"]) + 0.018
-        yo = float(B.on_side(a["x"], a["z"] + a["rz"] + 0.02)[0, 1]) - 0.030
+        yo = a["yo"] if "yo" in a else float(B.on_side(a["x"], a["z"] + a["rz"] + 0.02)[0, 1]) - 0.030
         yi = a.get("ymin", 0.42) + 0.02
         m = lathe([(yo, r), (yi + 0.03, r), (yi, r - 0.03), (yi, 0.0)], 56, "y", 50)
         m = Mesh(m.V + [a["x"], 0, a["z"]], m.F, m.N)
@@ -338,7 +338,8 @@ def _doors(car):
             q = _cut(q, [car.cockpit_field()])
         q = _cut(q, _glass(car))
         up, card = split(q, (belt(q.V[:, 0]) + 0.006) - q.V[:, 2])
-        car.both(node, "trim_black", up.flip())
+        if S.get("door_frame", 0.030) > 0.020:  # frameless doors carry nothing above the sill
+            car.both(node, "trim_black", up.flip())
         zb = float(belt(0.5 * (d["front"][0][1] + d["rear"][0][1])))
         xa, xb = float(as_curve(d["front"])(0.6)) + 0.06, float(as_curve(d["rear"])(0.6)) - 0.05
         z0 = d.get("bottom", 0.27)
@@ -374,8 +375,24 @@ def _doors(car):
 def _seats(car):
     c = car.S["cabin"]
     zf = c.get("floor", 0.21) + 0.012
+    if c.get("bench"):  # a single bench instead of two seats
+        x, w, h = c["bench"]
+        for mat, m in parts.bench(w, h, 0.30, 0):
+            car.add("body", mat, m.moved((x, 0, zf + c.get("seat_z", 0.0))))
+        return
+    # low roofs: sink the seat a little, then shorten it, until the headrest clears the lining
+    pts = np.vstack([m.V for _, m in parts.seat(c["seats"])])
+    pts = pts[pts[:, 2] > 0.35]
+    dz, k = c.get("seat_z", 0.0), 1.0
+    if not car.B.open:
+        clear = lambda: car.B(pts * [1, 1, k] + [c["seat_x"], c["seat_y"], zf + dz]).max()
+        while clear() > -0.028 and k > 0.80:
+            if dz > -0.10:
+                dz -= 0.01
+            else:
+                k -= 0.01
     for s, sg in (("L", -1), ("R", 1)):
-        car.node(f"seat_F{s}", "body", (c["seat_x"], sg * c["seat_y"], zf + c.get("seat_z", 0.0)), kind="seat", style=c["seats"], side=s)
+        car.node(f"seat_F{s}", "body", (c["seat_x"], sg * c["seat_y"], zf + dz), kind="seat", style=c["seats"], side=s, scale=round(k, 3))
     if c.get("rear"):
         r = c["rear"]
         if r.get("w"):
