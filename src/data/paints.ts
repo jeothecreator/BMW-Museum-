@@ -1,0 +1,67 @@
+import type { Finish, Paint } from './types';
+
+/* Names and codes are BMW's own where a code is given. Screen colours are approximations by eye. */
+const p = (name: string, hex: string, finish: Finish, code?: string, individual?: boolean): Paint => ({ name, hex, finish, code, individual });
+
+export const P = {
+  chamonix: p('Chamonix', '#EDEBE1', 'solid', '085'),
+  polaris: p('Polaris', '#B4B8BC', 'metallic', '060'),
+  taiga: p('Taiga', '#2F6B45', 'metallic', '072'),
+  golf: p('Golf', '#E5B512', 'solid', '070'),
+  fjord: p('Fjord', '#4F7FA8', 'metallic', '037'),
+  verona: p('Verona', '#A3161B', 'solid', '024'),
+  inka: p('Inka', '#E8761A', 'solid', '022'),
+  atlantik: p('Atlantik', '#1F3E66', 'solid', '040'),
+  alpine1: p('Alpine White', '#EFF1F1', 'solid', '146'),
+  alpine2: p('Alpine White II', '#EFF1F1', 'solid', '218'),
+  alpine: p('Alpine White', '#F1F3F4', 'solid', '300'),
+  henna: p('Henna Red', '#C8221B', 'solid', '052'),
+  zinnober: p('Zinnober Red', '#B3161A', 'solid', '138'),
+  brilliant: p('Brilliant Red', '#C4141B', 'solid', '308'),
+  salmon: p('Salmon Silver', '#AFA8A0', 'metallic', '203'),
+  diamond: p('Diamond Black', '#17191C', 'metallic', '181'),
+  macao: p('Macao Blue', '#22324F', 'metallic', '250'),
+  misano: p('Misano Red', '#7E1420', 'pearl', '236'),
+  sterling: p('Sterling Silver', '#A7ABB0', 'metallic', '244'),
+  nogaro: p('Nogaro Silver', '#8D949B', 'metallic', '243'),
+  carbonblack: p('Carbon Black', '#0F1626', 'metallic', '416'),
+  titan: p('Titanium Silver', '#B2B6BA', 'metallic', '354'),
+  lemans: p('Le Mans Blue', '#1B3F7C', 'metallic', '381'),
+  imola: p('Imola Red', '#A40E16', 'solid', '405'),
+  avus: p('Avus Blue', '#1F4596', 'metallic', '276'),
+  anthracite: p('Anthracite', '#3B3E43', 'metallic', '397'),
+  sterlinggrey: p('Sterling Grey', '#55606A', 'metallic', '472'),
+  silvergrey: p('Silver Grey', '#7E858B', 'metallic', 'A08'),
+  sapphire: p('Black Sapphire', '#101215', 'metallic', '475'),
+  jet: p('Jet Black', '#08090A', 'solid', '668'),
+  brightred: p('Bright Red', '#BE0D14', 'solid', '314'),
+  topaz: p('Topaz Blue', '#2A5C9C', 'metallic', '364'),
+  stratus: p('Stratus Grey', '#8A8F93', 'metallic', '440'),
+  toledo: p('Toledo Blue', '#1F2B4C', 'metallic', '482'),
+  estoril: p('Estoril Blue', '#1E4AA8', 'metallic', '335'),
+  saopaulo: p('São Paulo Yellow', '#DDD819', 'solid', 'C4H'),
+  isleofman: p('Isle of Man Green', '#0B443F', 'metallic', 'C4G'),
+  toronto: p('Toronto Red', '#B0101E', 'metallic', 'C4F'),
+  portimao: p('Portimao Blue', '#1D4FA0', 'metallic', 'C31'),
+  brooklyn: p('Brooklyn Grey', '#8B9093', 'metallic', 'C4P'),
+  skyscraper: p('Skyscraper Grey', '#4C545B', 'metallic', 'C4E'),
+};
+
+/** Special-order colours from the BMW Individual programme. */
+export const INDIVIDUAL: Paint[] = [
+  p('Dravit Grey', '#4B4640', 'metallic', 'C36', true),
+  p('Tanzanite Blue II', '#141F4E', 'metallic', 'C3Z', true),
+  p('Java Green', '#2CA02A', 'solid', undefined, true),
+  p('Fire Orange', '#E4500E', 'solid', undefined, true),
+  p('Laguna Seca Blue', '#2E7FD6', 'solid', '448', true),
+  p('Dakar Yellow', '#F2C40C', 'solid', '337', true),
+  p('Phoenix Yellow', '#C6A435', 'metallic', '445', true),
+  p('Daytona Violet', '#34235C', 'metallic', '283', true),
+  p('Techno Violet', '#3E3170', 'metallic', '299', true),
+  p('Twilight Purple', '#3B1D45', 'pearl', undefined, true),
+  p('Moonstone', '#CFC9BE', 'metallic', undefined, true),
+  p('Frozen Brilliant White', '#E9EBEC', 'frozen', undefined, true),
+  p('Frozen Dark Silver', '#7C8086', 'frozen', undefined, true),
+  p('Frozen Black', '#1A1C1F', 'frozen', undefined, true),
+];
+export const paint = p;

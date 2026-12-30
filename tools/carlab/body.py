@@ -524,6 +524,7 @@ class Car:
         self._decorate(M, "body", True, "body")
         self._backing()
         self._cabin()
+        self._seals()
         self._running_gear()
         for extra in S.get("extras", []):
             extra(self)
@@ -726,6 +727,44 @@ class Car:
         if B.open:
             _, m = split(m, self.cockpit_field()(m.V))
         self.add("body", "void", mirror_weld(m))
+
+    def _seals(self):
+        """Strips that close the view through shut lines, and the scuttle between bonnet and cabin."""
+        B, S = self.B, self.S
+        lo = (self.xmin, 0, B.bottom.v.min())
+        hi = (self.xmax, max(p[1] for p in S["W"]) + 0.12, self.zmax)
+        doors = [d["name"] for d in S.get("doors", [])]
+        if doors:
+            sk = extract(B, lo, hi, 0.030, level=-0.050, proj=2)
+            belt = (lambda x: np.minimum(B.zbelt(x), 0.85)) if hasattr(B, "zbelt") else (lambda x: 0 * x + 0.75)
+            sk, _ = split(sk, sk.V[:, 2] - (belt(sk.V[:, 0]) - 0.13))
+            sk, _ = split(sk, B.wells(sk.V) + 0.01)
+            for n in doors:
+                f = self.fields[n]
+                ring, _ = split(sk, np.abs(f(sk.V)) - 0.034)
+                if len(ring.F):
+                    self.both("body", "rubber", join([ring, ring.flip()]))
+        e = S.get("engine")
+        if e and e.get("lid", "hood") == "hood" and "hood" in self.fields:
+            c = extract(B, lo, hi, 0.030, level=-0.036, proj=2)
+            c, _ = split(c, self.fields["hood"](c.V) - 0.016)
+            _, c = split(c, c.V[:, 0] - (e["x1"] - 0.012))
+            if len(c.F):
+                self.add("body", "underbody", mirror_weld(c))
+            # firewall behind the engine, facing forwards
+            hw, zf = e.get("hw", 0.60), e.get("floor", 0.30)
+            y, z = np.linspace(-hw - 0.05, hw + 0.05, 41), np.linspace(zf, self.zmax, 40)
+            Y, Z = np.meshgrid(y, z, indexing="ij")
+            V = np.stack([0 * Y.ravel() + e["x1"] - 0.004, Y.ravel(), Z.ravel()], 1)
+            i = (np.arange(40)[:, None] * 40 + np.arange(39)[None]).ravel()
+            F = np.vstack([np.stack([i, i + 1, i + 40], 1), np.stack([i + 1, i + 41, i + 40], 1)])
+            w = Mesh(V, F, np.tile([-1.0, 0, 0], (len(V), 1)))
+            a, b, c3 = V[F[0]]
+            if np.cross(b - a, c3 - a)[0] > 0:
+                w = Mesh(V, F[:, ::-1], w.N)
+            w, _ = split(w, B(w.V) + 0.034)
+            if len(w.F):
+                self.add("body", "trim_black", w)
 
     def _windscreen(self):
         """Raked screen of an open car, cut from the shape its hood would have."""

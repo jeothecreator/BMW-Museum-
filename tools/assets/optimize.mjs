@@ -20,9 +20,10 @@ const BUDGET = { paint: 0.0005, paint_roof: 0.0005, glass: 0.0005, chrome: 0.000
 for (const file of args.filter((a) => !a.startsWith('--'))) {
   const doc = await io.read(file);
   const lib = doc.getRoot().getAsset().extras?.library;
+  const hall = args.includes('--hall');
   await doc.transform(weld());
   let before = 0, after = 0;
-  for (const mesh of doc.getRoot().listMeshes()) {
+  for (const mesh of hall ? [] : doc.getRoot().listMeshes()) {
     for (const prim of mesh.listPrimitives()) {
       const idx = prim.getIndices(), pos = prim.getAttribute('POSITION'), nor = prim.getAttribute('NORMAL'), col = prim.getAttribute('COLOR_0');
       const I = new Uint32Array(idx.getArray()), n = pos.getCount();
@@ -39,8 +40,14 @@ for (const file of args.filter((a) => !a.startsWith('--'))) {
       idx.setArray(n > 65535 ? new Uint32Array(S) : new Uint16Array(S));
     }
   }
-  await doc.transform(prune({ keepAttributes: true, keepLeaves: true, keepExtras: true }), dedup(), reorder({ encoder: MeshoptEncoder }), quantize({ quantizePosition: 14, quantizeNormal: 8, quantizeColor: 8 }));
-  doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.FILTER });
+  // hinge nodes keep their own transform; quantisation offsets go on an inner node
+  for (const node of doc.getRoot().listNodes()) {
+    const mesh = node.getMesh();
+    if (!mesh) continue;
+    node.setMesh(null).addChild(doc.createNode(`${node.getName()}__mesh`).setMesh(mesh));
+  }
+  await doc.transform(prune({ keepAttributes: true, keepLeaves: true, keepExtras: true }), dedup({ keepUniqueNames: true }), reorder({ encoder: MeshoptEncoder, target: 'size' }), quantize({ quantizePosition: 14, quantizeNormal: 11, quantizeColor: 8, quantizeTexcoord: 16 }));
+  doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
   const dst = join(out, basename(file).replace('.raw', ''));
   await io.write(dst, doc);
   console.log(`${basename(dst)}  ${Math.round(before / 1000)}k -> ${Math.round(after / 1000)}k tris  ${(statSync(dst).size / 1024).toFixed(0)} KB`);
