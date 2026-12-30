@@ -35,6 +35,7 @@ function Room({ id }: { id: string }) {
   const focus = useStage((s) => s.focus), ready = useStage((s) => s.ready), arrived = useStage((s) => s.arrived), view = useStage((s) => s.view), spots = useStage((s) => s.hotspots);
   const [about, setAbout] = useState(false);
   const night = useTone(id);
+  const phase = !arrived ? 'intro' : view !== 'orbit' ? 'seat' : 'car';
   const carId = h.cars[Math.min(focus, h.cars.length - 1)], car = carById(carId)!;
   useTitle(h.name);
 
@@ -76,10 +77,9 @@ function Room({ id }: { id: string }) {
       }),
     [h, setSp],
   );
-  useEffect(() => director.offset(about && innerWidth > 860 ? -0.15 : 0, innerWidth > 860 ? 0.02 : 0.07), [about]);
+  useEffect(() => director.offset(innerWidth > 860 ? (about ? -0.15 : phase === 'seat' ? 0 : phase === 'intro' ? 0.1 : 0.07) : 0, innerWidth > 860 ? -0.03 : -0.1), [about, phase]);
 
   const more = useMemo(() => VEHICLES.filter((v) => v.tags.some((t) => h.tags.includes(t)) && !h.cars.includes(v.id)).sort((a, b) => a.from - b.from), [h]);
-  const phase = !arrived ? 'intro' : 'car';
 
   return (
     <div className="page over hall" data-phase={phase} data-seated={view !== 'orbit'}>
@@ -122,8 +122,8 @@ function Room({ id }: { id: string }) {
       </section>
 
       <Hotspots id={carId} />
-      {phase === 'car' && !(spots && innerWidth <= 860) && <Dock id={carId} room={id} />}
-      {phase === 'car' && spots && innerWidth <= 860 && (
+      {phase !== 'intro' && !(spots && innerWidth <= 860) && <Dock id={carId} room={id} />}
+      {phase !== 'intro' && spots && innerWidth <= 860 && (
         <button type="button" className="btn hall-done" onClick={() => useStage.getState().set({ hotspots: false })}>Done with details</button>
       )}
 

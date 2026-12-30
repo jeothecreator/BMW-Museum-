@@ -237,6 +237,7 @@ def motorsport():
     x, y = W / 2, D / 2
     k.rect((-x + c, -y, 0), (W - c, 0, 0), (0, D, 0), "floor", n=(0, 0, 1), dens=1.4)
     k.surf(lambda u, v: (-x + c - c * np.sin(v * np.pi / 2 * 0.93), -y + D * u, c * (1 - np.cos(v * np.pi / 2 * 0.93))), 1, 28, "plaster", to=(4, 0, 5), dens=1.1)
+    k.charts[-1].hide = (0.288 / 0.93, 0.432 / 0.93)  # the painted lanes lie on this part and shade it
     xe, ze = -x + c - c * np.sin(np.pi / 2 * 0.93), c * (1 - np.cos(np.pi / 2 * 0.93))
     k.rect((xe, -y, ze), (0, D, 0), (0, 0, H - ze), "plaster", n=(1, 0, 0), dens=0.6)
     for q, m in ((0.30, "blue"), (0.345, "navy"), (0.39, "red")):  # painted lane marks on the banking

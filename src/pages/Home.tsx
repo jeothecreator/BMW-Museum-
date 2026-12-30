@@ -18,10 +18,10 @@ gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 /** Camera stops as angle, distance and height around the car. */
 const STOPS = [
-  { a: 38, r: 8.4, y: 1.45, t: [0, 0.78, 0], fov: 33 },
+  { a: 38, r: 9.0, y: 1.45, t: [0, 0.78, 0], fov: 33 },
   { a: 92, r: 8.0, y: 1.2, t: [0, 0.75, 0], fov: 33 },
   { a: 146, r: 8.0, y: 2.7, t: [0, 0.7, 0], fov: 33 },
-  { a: 166, r: 2.7, y: 2.05, t: [0.15, 1.0, 0.75], fov: 46 },
+  { a: 128, r: 5.6, y: 2.3, t: [0, 0.8, 0.1], fov: 36 },
   { a: 180, r: 10.4, y: 2.3, t: [0, 3.3, 3], fov: 56 },
 ] as const;
 /** which doorway of the rotunda belongs to which hall */
@@ -67,7 +67,7 @@ export default function Home() {
     };
     const place = () => {
       const wide = innerWidth > 860;
-      director.shift.x = wide ? 0.15 * (k < 3.2 ? 1 : Math.max(0, 1 - (k - 3.2) * 2)) : 0;
+      director.shift.x = wide ? 0.19 * (k < 3.2 ? 1 : Math.max(0, 1 - (k - 3.2) * 2)) : 0;
       director.shift.y = wide ? 0 : -0.13;
       // names over the doorways
       const ul = labels.current, info = world.asset?.info;

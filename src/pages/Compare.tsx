@@ -1,5 +1,6 @@
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { fmt, VEHICLES, vehicle, years, type Vehicle } from '../data/vehicles';
@@ -21,6 +22,8 @@ const METRICS: { t: string; of: (v: Vehicle) => number | null; unit: string; d?:
   { t: 'Displacement', of: (v) => v.cc, unit: 'cc' },
 ];
 const PAIRS: [string, string][] = [['e30-m3,g82-m4', 'First M3 and today’s M4'], ['507,e52-z8', '507 and Z8'], ['e53-x5,na5-ix3', 'X5 and iX3'], ['2002-turbo,e46-m3-csl,g87-m2', 'Three small coupés'], ['e28-m5,e39-m5,e60-m5,g90-m5', 'Four M5s']];
+
+gsap.registerPlugin(ScrollTrigger, useGSAP);
 
 export default function Compare() {
   useTitle('Compare');

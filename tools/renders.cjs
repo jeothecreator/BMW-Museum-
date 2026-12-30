@@ -10,7 +10,7 @@ const ids = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSyn
   const p = await b.newPage({ viewport: { width: 1440, height: 810 } });
   p.on('pageerror', (e) => console.log('error', e.message));
   for (const id of ids) {
-    await p.goto(`http://127.0.0.1:5173/studio/${id}?still&q=low`);
+    await p.goto(`http://127.0.0.1:5173/studio/${id}?still&quality=low`);
     await p.waitForFunction(() => window.__stage?.getState().arrived, null, { timeout: 90000 });
     for (const kind of ['', '-side']) {
       const url = await p.evaluate((side) => {

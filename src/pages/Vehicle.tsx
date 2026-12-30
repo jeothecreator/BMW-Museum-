@@ -43,7 +43,7 @@ function Hero({ v }: { v: V }) {
   useEffect(() => {
     if (!ready) return;
     let live = true;
-    director.offset(0, innerWidth > 860 ? 0.03 : 0.08, 0);
+    director.offset(innerWidth > 860 ? 0.17 : 0, innerWidth > 860 ? 0 : -0.06, 0);
     director.cut(world.portrait(0, { yaw: -1.9, dist: 9, h: 2.2 }));
     void director.fly(view('portrait'), reducedMotion() ? 0 : 3.2, { ease: 'power2.out' }).then(() => live && useStage.getState().set({ arrived: true }));
     return () => {

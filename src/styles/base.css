@@ -29,7 +29,7 @@
   color-scheme: dark;
 }
 *, *::before, *::after { box-sizing: border-box; }
-html { background: var(--paper); -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+html { background: var(--paper); -webkit-text-size-adjust: 100%; }
 body { margin: 0; min-height: 100svh; font-family: var(--display); font-variation-settings: 'wdth' 100; font-size: 1.0625rem; line-height: 1.55; color: var(--ink); -webkit-font-smoothing: antialiased; }
 h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
@@ -130,3 +130,7 @@ body[data-scrolls] .stage, body[data-scrolls] .stage canvas { touch-action: pan-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; }
 }
+
+/* soft light behind the menu, on the room itself, so window frames and lamps never cross the words */
+.stage::after { content: ''; position: absolute; inset: 0 0 auto 0; height: 9rem; pointer-events: none; background: linear-gradient(rgb(246 247 248 / 0.9), rgb(246 247 248 / 0.6) 45%, transparent); transition: opacity 0.6s; }
+body[data-tone='night'] .stage::after { background: linear-gradient(rgb(13 15 18 / 0.75), rgb(13 15 18 / 0.4) 45%, transparent); }

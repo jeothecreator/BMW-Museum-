@@ -128,9 +128,9 @@ function Bench({ car }: { car: CarModel }) {
   return (
     <div className="page over studio" data-seated={seat !== 'orbit'} data-folded={folded}>
       <header className="studio-top">
-        <h1 className="head">{car.name}</h1>
+        <h1 className="sr">{car.name} in the studio</h1>
         <label className="studio-pick">
-          <span className="sr">Choose another car</span>
+          <span className="sr">Car on the plinth</span>
           <select value={id} onChange={(e) => void travel(`/studio/${e.target.value}`)}>
             {CARS.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>

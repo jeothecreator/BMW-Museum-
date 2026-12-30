@@ -62,7 +62,7 @@ export function Nav() {
   useEffect(() => {
     const f = () => {
       const solid = document.querySelector('.page.solid, [data-solid]');
-      setFilled(!!solid && solid.getBoundingClientRect().top < 40 && (scrollY > 8 || !!document.querySelector('[data-solid]')));
+      setFilled((pathname.startsWith('/studio') && innerWidth > 860) || !!solid && solid.getBoundingClientRect().top < 40 && (scrollY > 8 || !!document.querySelector('[data-solid]')));
     };
     f();
     addEventListener('scroll', f, { passive: true });

@@ -205,7 +205,7 @@ export function motorRig(): Rig {
     g.add(mesh(new BoxGeometry(0.06, 0.045, depth + 0.3), M.alu, [Math.cos(a) * (ro + 0.1), Math.sin(a) * (ro + 0.1), -0.06], [0, 0, a]));
   }
   root.add(mesh(new BoxGeometry(1.1, 0.06, 0.8), M.iron, [0, 0.03, 0]), mesh(new BoxGeometry(0.16, 0.24, 0.6), M.iron, [-0.42, 0.17, 0]), mesh(new BoxGeometry(0.16, 0.24, 0.6), M.iron, [0.42, 0.17, 0]));
-  const plus = new Color('#1f9bff'), minus = new Color('#ff5a1f'), st = { rpm: 3000, th: 0, on: true, cur: 1 };
+  const bare = new Color('#c9773d'), plus = new Color('#0f7fe0'), minus = new Color('#ee4a12'), st = { rpm: 3000, th: 0, on: true, cur: 1 };
   const w = (p: P3) => () => g.localToWorld(new Vector3(...p));
   const labels: Label[] = [
     { id: 'stator', title: 'Stator', at: w([-0.62, 0.62, depth / 2]), text: 'Three sets of copper bars carry alternating currents, each a third of a cycle behind the last. Blue and orange show the direction. Together they make a magnetic field that travels round.' },
@@ -223,11 +223,12 @@ export function motorRig(): Rig {
       rot.rotation.z = st.th;
       phases.forEach((m, k) => {
         const i = Math.sin(st.th * (P / 2) - (k * TAU) / 3) * st.cur;
+        m.color.copy(bare).lerp(i > 0 ? plus : minus, Math.abs(i) * 0.9);
         m.emissive.copy(i > 0 ? plus : minus);
-        m.emissiveIntensity = Math.abs(i) * 1.5;
+        m.emissiveIntensity = Math.abs(i) * 0.16;
       });
       field.emissive.copy(plus);
-      field.emissiveIntensity = st.cur * 0.35;
+      field.emissiveIntensity = 0;
     },
     set(k, v) {
       if (k === 'rpm') st.rpm = +v;
@@ -263,7 +264,7 @@ export function aeroRig(): Rig {
     lines?.geometry.dispose();
     lines?.removeFromParent();
     c.rig.root.updateWorldMatrix(true, true);
-    const [x0, x1, hw] = c.rig.info.bounds, H = c.rig.info.height, NZ = 110, zf = -x0 + 2.0, zr = -x1 - 2.4;
+    const [x0, x1, hw] = c.rig.info.bounds, H = c.rig.info.height, NZ = 110, zf = -x0 + 1.25, zr = -x1 - 1.9;
     const ground = 0.16, pos: number[] = [], us: number[] = [], qs: number[] = [], ids: number[] = [], idx: number[] = [];
     const down = new Vector3(0, -1, 0);
     let id = 0;
@@ -283,15 +284,15 @@ export function aeroRig(): Rig {
         sil.push(y);
       }
       // the wake closes slowly behind the car, and the flow parts just before the nose
-      for (let i = NZ - 2; i >= 0; i--) sil[i] = Math.max(sil[i], sil[i + 1] - 0.16);
+      for (let i = NZ - 2; i >= 0; i--) sil[i] = Math.max(sil[i], sil[i + 1] - 0.05);
       for (let i = 1; i < NZ; i++) sil[i] = Math.max(sil[i], sil[i - 1] - 0.028);
       for (let it = 0; it < 5; it++) for (let i = 1; i < NZ - 1; i++) sil[i] = Math.max(sil[i], (sil[i - 1] + sil[i] * 2 + sil[i + 1]) / 4);
       for (const lay of [0.045, 0.19, 0.42]) {
         if (lay > 0.05 && k % 2) continue;
-        const pts = sil.map((y, i) => {
-          const far = Math.exp(-lay * 1.1), z = zf + ((zr - zf) * i) / (NZ - 1);
-          return world.fromCar(c.index, [x * (1 + 0.05 * Math.sin((i / NZ) * Math.PI)), Math.max(0.34 + lay * 0.9 + (k % 3) * 0.05, 0) * (1 - Math.min(1, y * 2)) + (y > 0 ? y * far + H * (1 - far) * 0.35 * Math.min(1, y * 2) + lay * Math.min(1, y * 2) : 0) + 0.02, z])!;
-        });
+        // free air far away, a thin layer above the body, and a smooth way from one to the other
+        const free = 0.34 + lay * 1.5 + (k % 3) * 0.06, lid = sil.map((y) => (y > 0.02 ? y + 0.035 + lay * 0.75 : 0)), hs = lid.map((y) => Math.max(free, y));
+        for (let it = 0; it < 24; it++) for (let i = 1; i < NZ - 1; i++) hs[i] = Math.max(lid[i], (hs[i - 1] + hs[i] * 2 + hs[i + 1]) / 4);
+        const pts = hs.map((y, i) => world.fromCar(c.index, [x * (1 + 0.05 * Math.sin((i / NZ) * Math.PI)), y, zf + ((zr - zf) * i) / (NZ - 1)])!);
         const b = pos.length / 3, wd = 0.0085;
         pts.forEach((p, i) => {
           const a = pts[Math.max(0, i - 1)], n = pts[Math.min(NZ - 1, i + 1)], slope = (n.y - a.y) / Math.max(0.01, a.distanceTo(n));

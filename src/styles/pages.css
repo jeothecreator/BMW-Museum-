@@ -211,3 +211,6 @@ tbody + tbody tr:first-child > * { padding-top: 1.8rem; }
   .lane > span, .lane output { padding-bottom: 0; }
   .quality { grid-template-columns: 1fr; }
 }
+.v-name { max-width: min(30rem, 34vw); }
+.v-name .display { font-size: clamp(2.2rem, 4.6vw, 4.6rem); }
+@media (max-width: 860px) { .v-name { max-width: none; } }

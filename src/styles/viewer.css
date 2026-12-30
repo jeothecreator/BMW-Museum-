@@ -104,7 +104,7 @@
 
 /* ---------- studio */
 .studio-top { top: calc(var(--nav) + 0.9rem); left: var(--gut); display: flex; align-items: center; gap: 0.6rem 1.4rem; flex-wrap: wrap; }
-.studio-pick select { max-width: 13rem; background: var(--glass); }
+.studio-pick select { max-width: min(24rem, 60vw); font-size: 1.45rem; font-variation-settings: 'wdth' 110; padding-left: 0; background-color: transparent; box-shadow: none; }
 .studio .dock { right: auto; left: var(--gut); }
 .studio .dock-pane { right: auto; left: 0; }
 .studio .spot-card { right: auto; left: var(--gut); }
@@ -200,3 +200,4 @@
   .lab-night { bottom: calc(48svh + 0.8rem); }
   .lab-panel .title { font-size: 1.6rem; }
 }
+@media (max-height: 640px) and (min-width: 861px) { .portal { top: 34%; } }

@@ -35,7 +35,7 @@ function Runner() {
     meter.t += dt;
     if (++meter.n === 90) {
       const ms = (meter.t / meter.n) * 1000, now = gl.getPixelRatio();
-      if (ms > 27 && now > 0.8 && !new URLSearchParams(location.search).has('q')) setDpr(Math.max(0.75, now * 0.8));
+      if (ms > 27 && now > 0.8 && !new URLSearchParams(location.search).has('quality')) setDpr(Math.max(0.75, now * 0.8));
       meter.t = meter.n = 0;
     }
   }, 1);

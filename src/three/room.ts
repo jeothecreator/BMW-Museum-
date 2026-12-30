@@ -45,13 +45,13 @@ export class RoomRig {
   private mats: (MeshStandardMaterial | MeshBasicMaterial)[] = [];
   portals: Mesh[] = [];
 
-  constructor(asset: HallAsset, public nightGain = 1) {
+  constructor(asset: HallAsset, public nightGain = 1, dayGain = 1.4) {
     this.info = asset.info;
     const b = asset.info.box, r = asset.info.radius;
     const p = asset.info.platforms[0];
     this.u = {
       uMix: { value: 0 },
-      uDay: { value: asset.info.scale_day * Math.PI },
+      uDay: { value: asset.info.scale_day * Math.PI * dayGain },
       uNightK: { value: asset.info.scale_night * Math.PI * nightGain },
       uNight: { value: asset.night },
       uProbe: { value: new Vector3(p.x, 1.15, -p.y) },

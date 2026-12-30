@@ -60,7 +60,7 @@ function Lab({ topic }: { topic: (typeof TOPICS)[number] }) {
     [],
   );
   useEffect(() => {
-    const f = () => director.offset(innerWidth > 860 ? 0.15 : 0, innerWidth > 860 ? 0 : 0.22, 0);
+    const f = () => director.offset(innerWidth > 860 ? 0.17 : 0, innerWidth > 860 ? 0.05 : -0.22, 0);
     f();
     addEventListener('resize', f);
     return () => removeEventListener('resize', f);
@@ -71,7 +71,9 @@ function Lab({ topic }: { topic: (typeof TOPICS)[number] }) {
     const q = topic.id === 'engines' ? engineRig(e) : BUILD[topic.id]();
     if (!aero) q.root.position.y = 0.16;
     world.extra.add(q.root);
-    const shot = { ...q.shot, t: [q.shot.t[0], q.shot.t[1] + (aero ? 0 : 0.16), q.shot.t[2]] as [number, number, number] };
+    const lift = aero ? 0 : 0.16, k = innerWidth > 860 ? 1.32 : 1.12;
+    const t3 = [q.shot.t[0], q.shot.t[1] + lift, q.shot.t[2]] as [number, number, number];
+    const shot = { ...q.shot, t: t3, p: q.shot.p.map((v, i) => t3[i] + (v - q.shot.t[i]) * k) as [number, number, number] };
     if (first.current) director.cut({ ...shot, p: [shot.p[0] * 1.7 - 2.6, shot.p[1] * 1.15, shot.p[2] * 1.35] });
     first.current = false;
     void director.fly(shot, 1.6, { ease: 'power2.out' });

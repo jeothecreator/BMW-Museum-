@@ -118,7 +118,7 @@ class World {
       this.spec = spec;
       this.asset = asset;
       this.pano = { day, night };
-      this.room = new RoomRig(asset, hallById(st.hall)?.nightGain ?? 0.5);
+      this.room = new RoomRig(asset, hallById(st.hall)?.nightGain ?? 0.5, hallById(st.hall)?.dayGain ?? (spec.room === 'atrium' || spec.room === 'studio' ? 1.75 : undefined));
       scene.add(this.room.root);
       const dark = !!useStage.getState().night[spec.key];
       this.mix.v = dark ? 1 : 0;

@@ -1,4 +1,4 @@
-import { AdditiveBlending, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, DoubleSide, ExtrudeGeometry, Group, InstancedMesh, LatheGeometry, Material, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Object3D, Path, PlaneGeometry, Shape, SphereGeometry, TubeGeometry, Vector2, Vector3 } from 'three';
+import { AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, CatmullRomCurve3, Color, DoubleSide, ExtrudeGeometry, Group, InstancedMesh, LatheGeometry, Material, Mesh, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, Object3D, Path, PlaneGeometry, Shape, SphereGeometry, TubeGeometry, Vector2, Vector3 } from 'three';
 import type { Shot } from '../director';
 
 export interface Label {
@@ -76,6 +76,32 @@ export function gear(z: number, mod: number, w: number, bore: number, inner = fa
   return extrude(s, w, mod * 0.08);
 }
 
+/** Walled channel swept around an axis: `at(u)` gives the centre, the outward direction, the radius; the wall covers angles a0..a1. */
+export function channel(at: (u: number) => { c: Vector3; out: Vector3; side: Vector3; r: number }, a0: number, a1: number, wall: number, nu = 72, nv = 26) {
+  const pos: number[] = [], idx: number[] = [], M = (nv + 1) * 2, v = new Vector3();
+  for (let i = 0; i <= nu; i++) {
+    const q = at(i / nu);
+    for (let k = 0; k < M; k++) {
+      const outer = k <= nv, j = outer ? k : M - 1 - k, a = a0 + ((a1 - a0) * j) / nv, r = q.r - (outer ? 0 : wall);
+      v.copy(q.c).addScaledVector(q.out, Math.cos(a) * r).addScaledVector(q.side, Math.sin(a) * r);
+      pos.push(v.x, v.y, v.z);
+    }
+  }
+  for (let i = 0; i < nu; i++) for (let k = 0; k < M; k++) {
+    const a = i * M + k, b = i * M + ((k + 1) % M);
+    idx.push(a, b, a + M, b, b + M, a + M);
+  }
+  for (const i of [0, nu]) for (let j = 0; j < nv; j++) {
+    const b = i * M;
+    idx.push(b + j, b + j + 1, b + M - 1 - j, b + j + 1, b + M - 2 - j, b + M - 1 - j);
+  }
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(pos), 3));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
+}
+
 let soft: CanvasTexture | null = null;
 /** Soft contact shadow for things that have no baked one. */
 export function blob(w: number, d: number, k = 0.42) {
@@ -114,7 +140,7 @@ export class Flow {
   update(dt: number) {
     this.t = (this.t + dt * this.speed + 1) % 1;
     for (let i = 0; i < this.n; i++) {
-      const u = (i / this.n + this.t) % 1, show = i / this.n < this.amount ? 1 : 0;
+      const u = (i / this.n + this.t) % 1, show = (i * 0.618034) % 1 < this.amount ? 1 : 0; // thin the beads out evenly
       this.curve.getPoint(u, one.position);
       one.scale.setScalar(this.size * show * Math.min(1, u * 12, (1 - u) * 12) + 1e-6);
       one.updateMatrix();

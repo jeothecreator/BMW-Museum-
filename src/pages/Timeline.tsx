@@ -72,7 +72,7 @@ export default function Timeline() {
     () => {
       if (reducedMotion()) return;
       gsap.utils.toArray<HTMLElement>('.moment').forEach((m) => {
-        gsap.from(m.querySelectorAll('.card'), { opacity: 0, x: 60, duration: 0.9, ease: 'power3.out', stagger: 0.1, scrollTrigger: { trigger: m, start: 'top 70%' } });
+        if (m.querySelector('.card')) gsap.from(m.querySelectorAll('.card'), { opacity: 0, x: 60, duration: 0.9, ease: 'power3.out', stagger: 0.1, scrollTrigger: { trigger: m, start: 'top 70%' } });
       });
     },
     { scope: root, dependencies: [list], revertOnUpdate: true },

@@ -10,7 +10,7 @@ export type View = 'orbit' | 'driver' | 'passenger';
 const params = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 
 function guessQuality(): Quality {
-  const q = params.get('q');
+  const q = params.get('quality');
   if (q === 'low' || q === 'medium' || q === 'high') return q;
   const saved = read<Quality>('quality');
   if (saved) return saved;

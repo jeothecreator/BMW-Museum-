@@ -1,5 +1,5 @@
 import { BoxGeometry, Color, CylinderGeometry, DoubleSide, Group, Mesh, MeshStandardMaterial, Path, Shape, SphereGeometry, Vector3 } from 'three';
-import { blob, curve, damp, extrude, Flow, free, gear, lathe, materials, mesh, ring, tube, type Rig } from './kit';
+import { blob, channel, curve, damp, extrude, Flow, free, gear, lathe, materials, mesh, ring, tube, type Rig } from './kit';
 
 const TAU = Math.PI * 2, RAD = Math.PI / 180;
 type P3 = [number, number, number];
@@ -12,35 +12,23 @@ export function turboRig(): Rig {
   root.add(g, blob(4.6, 2.6));
   const hot = std('#6b625c', 0.85, 0.5), cold = std('#cfd4d8', 0.85, 0.4);
   hot.side = cold.side = DoubleSide;
-  // each housing is a volute with the front quarter left open
-  const volute = (mat: MeshStandardMaterial, sx: number) => {
-    const q = new Group(), N = 30;
-    for (let k = 0; k < N; k++) {
-      const u = k / N, a0 = u * TAU * 0.98, r = 0.1 + 0.17 * u, R = 0.5 + r;
-      const s = new Shape();
-      s.absarc(0, 0, r, 0.95, TAU - 0.95, false);
-      s.absarc(0, 0, r - 0.022, TAU - 0.95, 0.95, true);
-      s.closePath();
-      const h = new Group();
-      // the open side of each slice faces the wheel
-      h.add(mesh(extrude(s, ((TAU * R) / N) * 1.12), mat, [R, 0, 0], [Math.PI / 2, Math.PI, 0]));
-      h.rotation.z = a0;
-      q.add(h);
-    }
-    // back plate, inlet pipe and the straight leg of the snail
-    q.add(mesh(ring(0.56, 0.12, 0.03), mat, [0, 0, -0.27]));
-    q.add(mesh(new CylinderGeometry(0.36, 0.36, 0.5, 56, 1, true, 0, Math.PI * 1.35), mat, [0, 0, 0.5], [Math.PI / 2, 0.6, 0]));
-    q.add(mesh(ring(0.42, 0.36, 0.05), mat, [0, 0, 0.74]));
-    q.rotation.y = sx * Math.PI / 2;
-    q.position.x = sx * 0.62;
-    return q;
-  };
-  const H = volute(hot, 1), C = volute(cold, -1);
-  C.scale.y = -1;
-  g.add(H, C);
-  // legs
-  g.add(mesh(tube([[0.62, 0.0, 0.76], [0.62, -0.4, 0.78], [0.62, -1.17, 0.8]], 0.2, 24), hot));
-  g.add(mesh(tube([[-0.62, 0.0, 0.76], [-0.62, 0.35, 0.78], [-0.62, 0.95, 0.8]], 0.19, 24), cold));
+  hot.emissiveIntensity = 0;
+  hot.emissive.set('#ff4a10');
+  // Two snails. The channel is widest at the front and tightens as it winds inwards. Its outer side is cut open.
+  for (const sx of [1, -1]) {
+    const mat = sx > 0 ? hot : cold, side = new Vector3(sx, 0, 0);
+    const at = (u0: number, u1: number) => (q: number) => {
+      const u = u0 + (u1 - u0) * q, th = u * TAU, r = 0.09 + 0.17 * (sx > 0 ? 1 - u : u), out = new Vector3(0, Math.sin(th), Math.cos(th));
+      return { c: out.clone().multiplyScalar(0.5 + r).setX(sx * 0.62), out, side, r };
+    };
+    g.add(mesh(channel(at(0, 0.07), -2.25, 2.25, 0.022, 10), mat), mesh(channel(at(0.07, 0.55), -2.25, -0.12, 0.022, 48, 16), mat), mesh(channel(at(0.55, 1), -2.25, 2.25, 0.022, 44), mat));
+    // back plate towards the bearing, and half a pipe on the outside
+    g.add(mesh(ring(0.56, 0.12, 0.03), mat, [sx * 0.36, 0, 0], [0, Math.PI / 2, 0]));
+    g.add(mesh(new CylinderGeometry(0.36, 0.36, 0.52, 48, 1, true, Math.PI * 0.62, Math.PI * 1.02), mat, [sx * 1.12, 0, 0], [0, 0, Math.PI / 2]));
+    g.add(mesh(ring(0.43, 0.36, 0.05), mat, [sx * 1.38, 0, 0], [0, Math.PI / 2, 0]));
+  }
+  g.add(mesh(new CylinderGeometry(0.26, 0.24, 1.12, 48, 1, true), hot, [0.62, -0.56, 0.76]), mesh(ring(0.33, 0.24, 0.06), hot, [0.62, -1.12, 0.76], [Math.PI / 2, 0, 0]));
+  g.add(mesh(new CylinderGeometry(0.24, 0.26, 0.6, 48, 1, true), cold, [-0.62, 0.3, 0.76]), mesh(ring(0.33, 0.24, 0.06), cold, [-0.62, 0.62, 0.76], [Math.PI / 2, 0, 0]));
   // bearing housing
   g.add(mesh(lathe([[0.1, -0.33], [0.42, -0.33], [0.42, -0.26], [0.22, -0.2], [0.2, 0.2], [0.42, 0.26], [0.42, 0.33], [0.1, 0.33]], 56), M.cast, undefined, [0, 0, Math.PI / 2]));
   g.add(mesh(new CylinderGeometry(0.05, 0.05, 0.5, 20), M.brass, [0, 0.3, 0]));
@@ -74,12 +62,13 @@ export function turboRig(): Rig {
     if (sx < 0) w.scale.x = -1;
     spin.add(w);
   }
-  const spiral = (sx: number, s: number): P3[] => Array.from({ length: 26 }, (_, i) => {
-    const u = i / 25, a = Math.PI / 2 - u * TAU * 1.05, r = 0.76 - 0.42 * u ** 1.6;
-    return [sx * 0.62, s * Math.sin(a) * r, Math.cos(a) * r * 1] as P3;
+  // both gases turn the same way as the shaft
+  const spiral = (sx: number): P3[] => Array.from({ length: 30 }, (_, i) => {
+    const u = i / 29, th = u * TAU * 0.92, k = sx > 0 ? 1 - u : u, r = 0.36 + 0.4 * k ** 0.55;
+    return [sx * 0.62, Math.sin(th) * r, Math.cos(th) * r] as P3;
   });
-  const exIn: P3[] = [[0.62, -1.1, 0.8], [0.62, -0.5, 0.8], ...spiral(1, 1).map(([x, y, z]) => [x, y - 0, z] as P3).slice(3), [0.95, 0.05, 0.12], [1.5, 0, 0], [2.1, 0, 0]];
-  const inOut: P3[] = [[-2.1, 0, 0], [-1.5, 0, 0], [-0.95, 0.05, 0.12], ...spiral(-1, -1).slice(3).reverse(), [-0.62, 0.45, 0.8], [-0.62, 1.05, 0.8]];
+  const exIn: P3[] = [[0.62, -1.15, 0.76], [0.62, -0.5, 0.76], ...spiral(1), [0.9, -0.08, 0.14], [1.4, 0, 0], [2.0, 0, 0]];
+  const inOut: P3[] = [[-2.0, 0, 0], [-1.4, 0, 0], [-0.9, 0.06, 0.16], ...spiral(-1), [-0.62, 0.12, 0.76], [-0.62, 0.95, 0.76]];
   const f1 = [0, 0.07, -0.07].map((d) => new Flow(curve(exIn.map(([x, y, z]) => [x + d, y + d * 0.6, z])), 70, '#ff7a1c', 0.027));
   const f2 = [0, 0.07, -0.07].map((d) => new Flow(curve(inOut.map(([x, y, z]) => [x + d, y - d * 0.6, z])), 70, '#2f8fe6', 0.027));
   for (const f of [...f1, ...f2]) g.add(f.mesh);
@@ -99,8 +88,7 @@ export function turboRig(): Rig {
       spin.rotation.x -= dt * (3 + st.speed * 46);
       for (const f of f1) (f.speed = 0.1 + want * 0.42), (f.amount = 0.25 + want * 0.75), f.update(dt);
       for (const f of f2) (f.speed = 0.08 + st.speed * 0.42), (f.amount = 0.2 + st.speed * 0.8), f.update(dt);
-      hot.emissive.set('#ff4a10');
-      hot.emissiveIntensity = damp(hot.emissiveIntensity, st.pedal ** 2 * 0.5, 0.8, dt);
+      hot.emissiveIntensity = damp(hot.emissiveIntensity, st.pedal ** 2 * 0.42, 0.8, dt);
     },
     set(k, v) {
       if (k === 'pedal') st.pedal = +v;
@@ -160,7 +148,7 @@ export function gearRig(): Rig {
   const cur = { s: 1, c: Zs / (Zs + Zr), r: 0 };
   return {
     root,
-    shot: { p: [2.1, 1.9, 4.1], t: [0, 1.28, 0], fov: 32 },
+    shot: { p: [2.4, 1.98, 4.7], t: [0, 1.3, 0], fov: 32 },
     labels: [
       { id: 'sun', title: 'Sun gear', at: wp(g, [0, 0.12, 0.95]), text: `The gold gear in the middle has ${Zs} teeth.` },
       { id: 'planet', title: 'Planet carrier', at: () => planets[0].getWorldPosition(new Vector3()), text: `Three planets of ${Zp} teeth share the load. The blue carrier behind them turns as they walk around the sun.` },
@@ -360,7 +348,8 @@ export function brakeRig(): Rig {
   const halves = [1, -1].map((z) => {
     const h = new Group();
     h.add(mesh(extrude(arc(0.62, 1.14, 0.42), 0.17, 0.03), M.blue, [0, 0, z * 0.29]));
-    for (const a of [-0.28, 0, 0.28]) h.add(mesh(new CylinderGeometry(0.085, 0.085, 0.05, 32), M.steel, [Math.cos(a) * 0.8, Math.sin(a) * 0.8, z * 0.19], [Math.PI / 2, 0, 0]));
+    for (const a of [-0.28, 0, 0.28]) h.add(mesh(new CylinderGeometry(0.085, 0.085, 0.05, 32), M.steel, [Math.cos(a) * 0.8, Math.sin(a) * 0.8, z * 0.19], [Math.PI / 2, 0, 0]), mesh(lathe([[0, 0.05], [0.1, 0.05], [0.118, 0.03], [0.122, -0.04], [0, -0.04]], 40), M.blue, [Math.cos(a) * 0.86, Math.sin(a) * 0.86, z * 0.395], [z * Math.PI / 2, 0, 0]));
+    for (const a of [-0.36, -0.14, 0.14, 0.36]) h.add(mesh(new CylinderGeometry(0.032, 0.032, 0.05, 6), M.steel, [Math.cos(a) * 1.075, Math.sin(a) * 1.075, z * 0.395], [Math.PI / 2, 0, 0]));
     return h;
   });
   cal.add(...halves, mesh(extrude(arc(1.06, 1.16, 0.4), 0.44, 0.02), M.blue));
