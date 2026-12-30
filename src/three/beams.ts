@@ -27,13 +27,42 @@ interface Glow {
   k: number;
 }
 
-/** Halos over lit lamps, and one real beam per headlamp that falls on the plinth and walls. */
+/** The two real headlamp beams. They belong to whichever car is being looked at. */
+export class HeadBeams {
+  private l = [0, 1].map(() => new SpotLight(0xf1f5ff, 0, 16, 0.5, 0.85, 1.6));
+  private t = [new Object3D(), new Object3D()];
+  constructor(private scene: Object3D) {
+    this.l.forEach((l, i) => {
+      l.target = this.t[i];
+      scene.add(l, this.t[i]);
+    });
+  }
+  update(b: Beams | undefined, rig: CarRig | undefined) {
+    const e = (rig?.mats.get('light_head') as { emissiveIntensity?: number } | undefined)?.emissiveIntensity ?? 0;
+    this.l.forEach((l, i) => {
+      l.intensity = e * 7;
+      if (!b || !rig || !e) return;
+      const h = b.heads[i];
+      rig.root.localToWorld(l.position.set(h.x, h.y, h.z + 0.12));
+      rig.root.localToWorld(this.t[i].position.set(h.x * 1.15, -0.35, h.z + 5.5));
+      this.t[i].updateMatrixWorld();
+    });
+  }
+  dispose() {
+    this.l.forEach((l, i) => {
+      l.dispose();
+      this.scene.remove(l, this.t[i]);
+    });
+  }
+}
+
+/** Halos over lit lamps. */
 export class Beams {
   root = new Group();
   private glows: Glow[] = [];
-  spots: SpotLight[] = [];
+  heads: Vector3[];
   private v = new Vector3();
-  constructor(private rig: CarRig, real: boolean) {
+  constructor(private rig: CarRig) {
     const seen: { p: Vector3; name: string; dir: number; w: number }[] = [];
     rig.body.updateWorldMatrix(true, true);
     const inv = rig.root.matrixWorld.clone().invert();
@@ -66,20 +95,8 @@ export class Beams {
       this.root.add(s);
       this.glows.push({ s, dir: q.dir, name: q.name, k: 0 });
     }
-    if (real) {
-      const heads = seen.filter((q) => q.name === 'light_head');
-      for (const side of [-1, 1]) {
-        const h = heads.find((q) => Math.sign(q.p.x) === side) ?? { p: new Vector3(side * 0.6, 0.65, 1.6) };
-        const l = new SpotLight(0xf1f5ff, 0, 16, 0.5, 0.85, 1.6);
-        l.position.copy(h.p);
-        l.position.z += 0.12;
-        const t = new Object3D();
-        t.position.set(h.p.x * 1.15, -0.35, h.p.z + 5.5);
-        l.target = t;
-        this.root.add(l, t);
-        this.spots.push(l);
-      }
-    }
+    const heads = seen.filter((q) => q.name === 'light_head');
+    this.heads = [-1, 1].map((side) => heads.find((q) => Math.sign(q.p.x) === side)?.p ?? new Vector3(side * 0.6, 0.65, 1.6));
     rig.root.add(this.root);
   }
   update(camera: Vector3) {
@@ -98,12 +115,9 @@ export class Beams {
       const mat = g.s.material;
       mat.opacity = Math.min(1, face ** 2.2 * Math.min(1, e / 7) * (g.name === 'light_tail' && L.brake ? 1 : 0.75));
     }
-    const head = this.rig.mats.get('light_head') as { emissiveIntensity?: number } | undefined;
-    for (const s of this.spots) s.intensity = (head?.emissiveIntensity ?? 0) * 7;
   }
   dispose() {
     for (const g of this.glows) g.s.material.dispose();
-    for (const s of this.spots) s.dispose();
     this.root.removeFromParent();
   }
 }

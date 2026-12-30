@@ -5,7 +5,7 @@ import { stockConfig } from '../data/cars';
 
 export type SceneKind = 'none' | 'atrium' | 'hall' | 'studio' | 'lab';
 export type Quality = 'high' | 'medium' | 'low';
-export type View = 'orbit' | 'driver' | 'passenger' | 'boot' | 'engine';
+export type View = 'orbit' | 'driver' | 'passenger';
 
 const params = new URLSearchParams(typeof location === 'undefined' ? '' : location.search);
 
@@ -37,6 +37,8 @@ export function save(k: string, v: unknown) {
 
 interface Stage {
   scene: SceneKind;
+  /** goes up each time a page asks for a scene, even the same one again */
+  visit: number;
   /** hall id while `scene` is hall */
   hall: string;
   /** position of the vehicle being looked at */
@@ -47,6 +49,8 @@ interface Stage {
   ready: boolean;
   /** the page has scrolled over the canvas, so it can rest */
   covered: boolean;
+  /** goes up whenever a car has been put on its plinth */
+  placed: number;
   loaded: number;
   total: number;
   error: string | null;
@@ -61,6 +65,7 @@ interface Stage {
   configs: Record<string, CarConfig>;
   hotspots: boolean;
   set: (p: Partial<Stage>) => void;
+  enter: (scene: SceneKind, p?: Partial<Pick<Stage, 'hall' | 'studio' | 'focus'>>) => void;
   toggleNight: (room: string) => void;
   config: (car: string) => CarConfig;
   configure: (car: string, p: Partial<CarConfig>) => void;
@@ -69,12 +74,14 @@ interface Stage {
 
 export const useStage = create<Stage>((set, get) => ({
   scene: 'none',
+  visit: 0,
   hall: 'origins',
   focus: 0,
   studio: 'g82-m4',
   arrived: false,
   ready: false,
   covered: false,
+  placed: 0,
   loaded: 0,
   total: 0,
   error: null,
@@ -87,8 +94,9 @@ export const useStage = create<Stage>((set, get) => ({
   driving: false,
   steer: 0,
   configs: read<Record<string, CarConfig>>('configs') ?? {},
-  hotspots: true,
+  hotspots: false,
   set: (p) => set(p),
+  enter: (scene, p) => set({ scene, visit: get().visit + 1, focus: 0, ...p, ready: false, arrived: false, covered: false, error: null }),
   toggleNight: (room) => {
     const night = { ...get().night, [room]: !get().night[room] };
     save('night', night);

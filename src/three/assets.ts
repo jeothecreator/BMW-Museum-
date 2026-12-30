@@ -1,6 +1,9 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, Object3D, SRGBColorSpace, TextureLoader, type InterleavedBufferAttribute, type Texture } from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+
+Mesh.prototype.raycast = acceleratedRaycast;
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
 const cache = new Map<string, Promise<unknown>>();
@@ -59,6 +62,16 @@ function toMetres(root: Object3D) {
       o.updateMatrix();
     }
   });
+}
+
+/** Search trees for pointing at parts, built one mesh at a time after the car is on screen. */
+export async function prepareRays(root: Object3D) {
+  const list: BufferGeometry[] = [];
+  root.traverse((o) => (o as Mesh).isMesh && !(o as Mesh).geometry.boundsTree && list.push((o as Mesh).geometry));
+  for (const g of new Set(list)) {
+    if (!g.boundsTree && g.index) g.boundsTree = new MeshBVH(g);
+    await new Promise((r) => setTimeout(r));
+  }
 }
 
 /** Flat text surfaces: read from whichever side of the car they face. */

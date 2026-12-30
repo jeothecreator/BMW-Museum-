@@ -30,6 +30,15 @@ class Director {
   private railP = new Vector3();
   private railT = new Vector3();
   private railLive = false;
+  /** the car in view, as an upright box */
+  subject: { x: number; y: number; z: number; hx: number; hy: number; hz: number; yaw: number } | null = null;
+  /** seated: the camera turns on the spot and the wheel zooms */
+  inside: null | 'driver' | 'passenger' = null;
+  /** slow turn around the car, radians per second */
+  spin = 0;
+  held = false;
+  /** the page scrolls over the canvas, so the wheel and vertical swipes belong to the page */
+  private paged = false;
 
   attach(camera: PerspectiveCamera, el: HTMLElement) {
     this.camera = camera;
@@ -45,12 +54,21 @@ class Director {
     c.mouseButtons.middle = CameraControlsImpl.ACTION.NONE;
     c.touches.two = CameraControlsImpl.ACTION.TOUCH_DOLLY;
     c.touches.three = CameraControlsImpl.ACTION.NONE;
+    c.addEventListener('controlstart', () => (this.held = true));
+    c.addEventListener('controlend', () => (this.held = false));
     this.controls = c;
+    this.page(this.paged);
     return () => {
       this.tl?.kill();
       c.dispose();
       this.controls = null;
     };
+  }
+
+  page(on: boolean) {
+    this.paged = on;
+    document.body.toggleAttribute('data-scrolls', on);
+    if (this.controls) this.controls.mouseButtons.wheel = on ? CameraControlsImpl.ACTION.NONE : CameraControlsImpl.ACTION.DOLLY;
   }
 
   setRoom(r: HallInfo | null) {
@@ -77,7 +95,12 @@ class Director {
       void c.setLookAt(this.railP.x, this.railP.y, this.railP.z, this.railT.x, this.railT.y, this.railT.z, false);
       if (s.fov) this.baseFov += (s.fov - this.baseFov) * k;
     } else this.railLive = false;
-    if (this.room && !this.rail && !this.tl?.isActive() && this.inside === null) c.maxDistance = Math.max(c.minDistance + 0.2, Math.min(this.limit, this.reach()));
+    if (this.room && !this.rail && !this.tl?.isActive() && this.inside === null) {
+      if (this.spin && !this.held) void c.rotate(this.spin * dt, 0, false);
+      const near = this.clear();
+      c.minDistance = near;
+      c.maxDistance = Math.max(near + 0.2, Math.min(this.limit, this.reach()));
+    }
     c.update(dt);
     const f = this.lens();
     if (Math.abs(cam.fov - f) > 0.01) {
@@ -105,13 +128,19 @@ class Director {
     return t * 0.93;
   }
 
-  inside: null | 'driver' | 'passenger' = null;
-
-  setLimits(min: number, max: number) {
-    if (!this.controls) return;
-    this.controls.minDistance = min;
-    this.limit = max;
-    this.controls.maxDistance = max;
+  /** Closest the camera may come to its target without entering the car. */
+  private clear() {
+    const c = this.controls!, b = this.subject;
+    if (!b) return 0.8;
+    c.getTarget(tmp);
+    c.getPosition(tmp2);
+    const d = tmp2.sub(tmp).normalize(), cs = Math.cos(b.yaw), sn = Math.sin(b.yaw);
+    const turn = (x: number, z: number) => [x * cs - z * sn, x * sn + z * cs];
+    const [px, pz] = turn(tmp.x - b.x, tmp.z - b.z), [dx, dz] = turn(d.x, d.z), py = tmp.y - b.y;
+    // squeeze to a rounded box: corners of a car are never square
+    let t = 99;
+    for (const [q, v, h] of [[px, dx, b.hx], [py, d.y, b.hy], [pz, dz, b.hz]] as const) if (Math.abs(v) > 1e-4) t = Math.min(t, ((v > 0 ? h : -h) - q) / v);
+    return Math.max(0.35, t * 0.96 + 0.32);
   }
 
   cut(s: Shot) {
@@ -126,7 +155,7 @@ class Director {
   }
 
   /** Glide to a shot around the subject rather than through it. */
-  fly(s: Shot, dur = 1.8, opts: { ease?: string; free?: boolean; min?: number; max?: number } = {}): Promise<void> {
+  fly(s: Shot, dur = 1.8, opts: { ease?: string; free?: boolean; flat?: boolean; max?: number } = {}): Promise<void> {
     const c = this.controls;
     if (!c) return Promise.resolve();
     this.tl?.kill();
@@ -141,6 +170,7 @@ class Director {
     if (th1 - th0 < -Math.PI) th1 += 2 * Math.PI;
     const ph0 = Math.acos(MathUtils.clamp(a.y / ra, -1, 1)), ph1 = Math.acos(MathUtils.clamp(b.y / rb, -1, 1));
     const near = t0.distanceTo(t1) < 3.2 && ra > 0.4 && rb > 0.4;
+    const lift = near || opts.flat ? 0 : Math.min(1.3, p0.distanceTo(p1) * 0.1);
     c.enabled = false;
     c.minDistance = 0.01;
     c.maxDistance = 99;
@@ -157,17 +187,56 @@ class Director {
           if (near) {
             const r = MathUtils.lerp(ra, rb, k), th = MathUtils.lerp(th0, th1, k), ph = MathUtils.lerp(ph0, ph1, k);
             p.set(Math.sin(ph) * Math.sin(th), Math.cos(ph), Math.sin(ph) * Math.cos(th)).multiplyScalar(r).add(t);
-          } else p.lerpVectors(p0, p1, k);
+          } else {
+            p.lerpVectors(p0, p1, k);
+            if (lift) p.y += Math.sin(Math.PI * k) * lift;
+          }
           this.baseFov = MathUtils.lerp(f0, f1, k);
           void c.setLookAt(p.x, p.y, p.z, t.x, t.y, t.z, false);
         },
         onComplete: () => {
           if (opts.free !== false) c.enabled = true;
-          if (opts.min !== undefined) this.setLimits(opts.min, opts.max ?? 9);
+          this.limit = opts.max ?? 9;
           done();
         },
       });
     });
+  }
+
+  /** Sit down at `eye` and look along `ahead`. The view turns on the spot from here on. */
+  sit(who: 'driver' | 'passenger', eye: Vector3, ahead: Vector3) {
+    const c = this.controls;
+    if (!c) return;
+    this.tl?.kill();
+    this.inside = who;
+    const t = ahead.clone().sub(eye).setLength(0.1).add(eye);
+    c.minDistance = c.maxDistance = 0.1;
+    c.minPolarAngle = 0.75;
+    c.maxPolarAngle = 2.15;
+    c.azimuthRotateSpeed = c.polarRotateSpeed = -0.34;
+    c.mouseButtons.wheel = this.paged ? CameraControlsImpl.ACTION.NONE : CameraControlsImpl.ACTION.ZOOM;
+    c.touches.two = CameraControlsImpl.ACTION.TOUCH_ZOOM;
+    c.minZoom = 0.85;
+    c.maxZoom = 2.6;
+    void c.setLookAt(eye.x, eye.y, eye.z, t.x, t.y, t.z, false);
+    c.enabled = true;
+  }
+  /** Undo `sit`, leaving the picture as it is, ready for a move. */
+  stand() {
+    const c = this.controls;
+    if (!c || !this.inside) return;
+    const p = c.getPosition(new Vector3()), t = c.getTarget(new Vector3());
+    t.sub(p).setLength(1.2).add(p);
+    this.inside = null;
+    c.minPolarAngle = 0.35;
+    c.maxPolarAngle = Math.PI / 2 - 0.015;
+    c.azimuthRotateSpeed = c.polarRotateSpeed = 0.62;
+    c.mouseButtons.wheel = this.paged ? CameraControlsImpl.ACTION.NONE : CameraControlsImpl.ACTION.DOLLY;
+    c.touches.two = CameraControlsImpl.ACTION.TOUCH_DOLLY;
+    c.minDistance = 0.01;
+    c.maxDistance = 99;
+    void c.zoomTo(1, false);
+    void c.setLookAt(p.x, p.y, p.z, t.x, t.y, t.z, false);
   }
 
   /** Slide the picture sideways or up so the subject sits beside a panel. */

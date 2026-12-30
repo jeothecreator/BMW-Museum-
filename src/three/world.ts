@@ -1,12 +1,12 @@
 import gsap from 'gsap';
-import { Group, PerspectiveCamera, Scene, Vector3, type DataTexture, type WebGLRenderer } from 'three';
+import { Group, Mesh, PerspectiveCamera, Raycaster, Scene, Sphere, Vector2, Vector3, type DataTexture, type Object3D, type WebGLRenderer } from 'three';
 import { carById, stockConfig } from '../data/cars';
 import { hallById } from '../data/halls';
 import type { CarConfig } from '../data/types';
 import { reducedMotion, still, useStage, type Quality, type SceneKind } from '../state/stage';
-import { loadHall, type HallAsset } from './assets';
-import { Beams } from './beams';
-import { CarRig } from './car';
+import { loadHall, prepareRays, type HallAsset } from './assets';
+import { Beams, HeadBeams } from './beams';
+import { CarRig, type Hinge } from './car';
 import { director, type Shot } from './director';
 import { loadPano } from './env';
 import { EnvBlend, PlinthMirror, RoomRig, setLayer } from './room';
@@ -34,14 +34,17 @@ class World {
   cars: Placed[] = [];
   extra = new Group();
   spec: SceneSpec | null = null;
+  /** every car of the scene has arrived */
+  private whole = false;
   private env: EnvBlend | null = null;
   private carEnv: EnvBlend | null = null;
   private mirror: PlinthMirror | null = null;
+  private heads: HeadBeams | null = null;
   private pano: { day: DataTexture; night: DataTexture } | null = null;
   private mix = { v: 0 };
   private envAt = -1;
   private token = 0;
-  private stale: (() => void)[] = [];
+  private stale: ((dt: number) => void)[] = [];
   quality: Quality = 'high';
   time = 0;
 
@@ -55,6 +58,7 @@ class World {
     scene.add(this.extra);
     const un = useStage.subscribe((s, p) => {
       if (s.night !== p.night && this.spec) this.fade(!!s.night[this.spec.key]);
+      if (s.focus !== p.focus) this.subject();
       if (s.open !== p.open || s.focus !== p.focus) this.syncHinges();
       if (s.lights !== p.lights || s.focus !== p.focus) this.syncLights();
       if (s.configs !== p.configs) this.syncConfig();
@@ -68,6 +72,7 @@ class World {
       this.env?.dispose();
       this.carEnv?.dispose();
       this.mirror?.dispose();
+      this.heads?.dispose();
       this.gl = null;
     };
   }
@@ -77,6 +82,8 @@ class World {
     this.mirror?.dispose();
     this.mirror = q === 'low' ? null : new PlinthMirror(q === 'high' ? 1024 : 512);
     if (!this.mirror && this.room) this.room.u.uMirrorOn.value = 0;
+    this.heads?.dispose();
+    this.heads = q === 'low' ? null : new HeadBeams(this.scene!);
   }
 
   focused(): Placed | undefined {
@@ -86,8 +93,15 @@ class World {
 
   /** Load a scene behind the curtain and swap it in once it can be drawn. */
   async show(spec: SceneSpec) {
-    const token = ++this.token;
     const st = useStage.getState();
+    // the same place again: everything is still standing
+    if (this.whole && this.spec && JSON.stringify(this.spec) === JSON.stringify(spec)) {
+      this.token++;
+      this.syncConfig();
+      this.subject();
+      return void st.set({ ready: true, placed: st.placed + 1 });
+    }
+    const token = ++this.token;
     const first = spec.cars[Math.min(st.focus, Math.max(0, spec.cars.length - 1))];
     const jobs = 4 + (first ? 1 : 0);
     let n = 0;
@@ -100,6 +114,7 @@ class World {
       if (token !== this.token) return void lead?.dispose();
       const scene = this.scene!, gl = this.gl!;
       this.clear();
+      this.whole = false;
       this.spec = spec;
       this.asset = asset;
       this.pano = { day, night };
@@ -121,6 +136,7 @@ class World {
         this.place(rig, spec, i);
         await new Promise((r) => setTimeout(r, 60));
       }
+      this.whole = true;
     } catch (e) {
       if (token === this.token) useStage.getState().set({ error: e instanceof Error ? e.message : String(e) });
       console.error(e);
@@ -133,11 +149,48 @@ class World {
     rig.root.rotation.y = pf.turn;
     rig.apply(c.custom ? useStage.getState().config(c.id) : { ...stockConfig(c.id), ...c.config }, false);
     this.scene!.add(rig.root);
-    const beams = new Beams(rig, i === useStage.getState().focus && this.quality !== 'low');
+    const beams = new Beams(rig);
     setLayer(rig.body, true);
     this.cars.push({ id: c.id, rig, beams, index: i });
     this.syncHinges(0);
     this.syncLights();
+    this.subject();
+    setTimeout(() => void prepareRays(rig.body), 400);
+    useStage.getState().set({ placed: useStage.getState().placed + 1 });
+  }
+  /** Tell the director how big the car is, so the camera never ends up in the bodywork. */
+  private subject() {
+    const c = this.focused();
+    if (!c) return void (director.subject = null);
+    const [x0, x1, hw] = c.rig.info.bounds, len = x1 - x0;
+    const z = c.rig.info.wheelbase / 2 - (x0 + x1) / 2;
+    c.rig.root.updateWorldMatrix(true, false);
+    const m = c.rig.root.localToWorld(new Vector3(0, c.rig.info.height / 2, z));
+    director.subject = { x: m.x, y: m.y, z: m.z, hx: hw, hy: c.rig.info.height / 2, hz: len / 2, yaw: c.rig.root.rotation.y };
+  }
+
+  /** The moving part under a point of the screen, given in -1..1. */
+  private ray = new Raycaster();
+  pick(x: number, y: number): { car: Placed; part: Hinge | null } | null {
+    const cam = director.camera;
+    if (!cam) return null;
+    this.ray.setFromCamera(new Vector2(x, y), cam);
+    this.ray.firstHitOnly = true;
+    let best: { car: Placed; o: Object3D; d: number } | null = null;
+    for (const c of this.cars) {
+      const [x0, x1, hw] = c.rig.info.bounds;
+      // most rays miss every car, so try a loose ball first
+      const mid = c.rig.body.localToWorld(new Vector3(0, c.rig.info.height / 2, -(x0 + x1) / 2));
+      if (!this.ray.ray.intersectsSphere(new Sphere(mid, Math.hypot((x1 - x0) / 2 + 0.9, hw)))) continue;
+      const hit = this.ray.intersectObject(c.rig.body, true).find((h) => shown(h.object) && (h.object as Mesh).userData.finish);
+      if (hit && (!best || hit.distance < best.d)) best = { car: c, o: hit.object, d: hit.distance };
+    }
+    if (!best) return null;
+    for (let o: Object3D | null = best.o; o; o = o.parent) {
+      const part = best.car.rig.hinges.find((q) => q.node === o);
+      if (part) return { car: best.car, part };
+    }
+    return { car: best.car, part: null };
   }
 
   private syncConfig() {
@@ -190,11 +243,13 @@ class World {
       c.rig.tick(dt);
       c.beams.update(camera.position);
     }
-    for (const f of this.stale) f();
+    const f = this.focused();
+    this.heads?.update(f?.beams, f?.rig);
+    for (const q of this.stale) q(dt);
     if (this.mirror && this.room && this.cars.length) this.mirror.render(gl, scene, camera, this.asset!.info.platforms[0].h, this.room.u);
     gl.render(scene, camera);
   }
-  onFrame(f: () => void) {
+  onFrame(f: (dt: number) => void) {
     this.stale.push(f);
     return () => void (this.stale = this.stale.filter((q) => q !== f));
   }
@@ -205,6 +260,7 @@ class World {
       c.rig.dispose();
     }
     this.cars = [];
+    director.subject = null;
     this.room?.dispose();
     this.room = null;
   }
@@ -246,6 +302,10 @@ class World {
     return c.rig.body.localToWorld(new Vector3(...v));
   }
 }
+const shown = (o: Object3D | null) => {
+  for (; o; o = o.parent) if (!o.visible) return false;
+  return true;
+};
 export const world = new World();
 if (import.meta.env.DEV || still) (window as unknown as { __world: World; __director: typeof director; __stage: typeof useStage }).__world = world;
 if (import.meta.env.DEV || still) Object.assign(window, { __director: director, __stage: useStage });

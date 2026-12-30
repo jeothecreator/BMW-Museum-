@@ -1,6 +1,9 @@
 import { createRoot } from 'react-dom/client';
 import '@fontsource-variable/archivo/wdth.css';
 import './styles/base.css';
+import './styles/home.css';
+import './styles/viewer.css';
+import './styles/pages.css';
 import App from './App';
 
 createRoot(document.getElementById('root')!).render(<App />);
