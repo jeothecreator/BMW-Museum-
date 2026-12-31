@@ -19,6 +19,7 @@ function box() {
   const c = car()!, [x0, x1, hw] = c.rig.info.bounds;
   return { front: -x0, rear: -x1, mid: -(x0 + x1) / 2, hw, h: c.rig.info.height, wb: c.rig.info.wheelbase, eye: c.rig.info.eye, eyeR: c.rig.info.eye_r, dash: c.rig.info.dash, id: c.id };
 }
+export const size = box;
 const out = (v: V3) => world.fromCar(useStage.getState().focus, v)!;
 const shot = (p: V3, t: V3, fov = 34): Shot => ({ p: out(p).toArray() as V3, t: out(t).toArray() as V3, fov });
 

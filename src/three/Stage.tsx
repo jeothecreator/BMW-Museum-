@@ -82,6 +82,9 @@ function usePointer() {
       if (hit.car.index !== s.focus) s.set({ focus: hit.car.index });
       else if (hit.part) togglePart(hit.part.name);
     };
+    const lean = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse') director.pointer = { x: (e.clientX / innerWidth) * 2 - 1, y: (e.clientY / innerHeight) * 2 - 1 };
+    };
     const move = (e: PointerEvent) => {
       if (e.pointerType !== 'mouse' || e.buttons || performance.now() - last < 90) return;
       last = performance.now();
@@ -91,10 +94,12 @@ function usePointer() {
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointerup', up);
     el.addEventListener('pointermove', move);
+    addEventListener('pointermove', lean, { passive: true });
     return () => {
       el.removeEventListener('pointerdown', down);
       el.removeEventListener('pointerup', up);
       el.removeEventListener('pointermove', move);
+      removeEventListener('pointermove', lean);
     };
   }, []);
   return ref;

@@ -46,8 +46,8 @@
 /* record of one car */
 .v-hero { position: relative; height: 90svh; min-height: 34rem; }
 .v-hero > * { position: absolute; }
-.v-hero .v-name { left: var(--gut); bottom: clamp(1.8rem, 6svh, 4rem); max-width: min(38rem, 44vw); display: grid; gap: 1rem; }
-.v-hero .v-name .display { font-size: clamp(2.4rem, 5vw, 5rem); }
+.v-hero .v-name { left: var(--gut); bottom: clamp(1.8rem, 6svh, 4rem); max-width: min(30rem, 30vw); display: grid; gap: 1rem; }
+.v-hero .v-name .display { font-size: clamp(2.4rem, 4.2vw, 4.6rem); }
 .v-hero[data-seated='true'] .v-name { opacity: 0; visibility: hidden; }
 .v-name { transition: opacity 0.5s, visibility 0.5s; }
 .v-hero .spots { position: fixed; }

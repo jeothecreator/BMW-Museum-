@@ -11,7 +11,7 @@ import { world } from '../three/world';
 import { Elevation, Picture } from '../ui/Elevation';
 import { Foot, Go, useTitle, useTone } from '../ui/parts';
 import { PowerField, SpecSheet } from '../ui/Spec';
-import { Dock, Hotspots } from '../ui/Viewer';
+import { Dock, Figures, Hotspots } from '../ui/Viewer';
 import NotFound from './NotFound';
 
 export default function Vehicle() {
@@ -60,6 +60,7 @@ function Hero({ v }: { v: V }) {
           <Go className="btn quiet" to={`/compare?ids=${v.id}`}>Compare it</Go>
         </div>
       </div>
+      <Figures v={v} />
       <Hotspots id={id} />
       {arrived && <Dock id={id} room="studio" />}
     </section>

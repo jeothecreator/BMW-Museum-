@@ -2,9 +2,10 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { carById, type Hotspot } from '../data/cars';
 import { reducedMotion, useStage } from '../state/stage';
 import type { LightState } from '../data/types';
+import { fmt, type Vehicle } from '../data/vehicles';
 import type { Hinge } from '../three/car';
 import { director } from '../three/director';
-import { goTo, inspect, isMirror, leaveSeat, openPart, partLabel, project, REAR_ENGINE, spot, togglePart, type ViewId } from '../three/views';
+import { goTo, inspect, isMirror, leaveSeat, openPart, partLabel, project, REAR_ENGINE, size, spot, togglePart, type ViewId } from '../three/views';
 import { world } from '../three/world';
 import { Icon } from './parts';
 
@@ -161,6 +162,78 @@ export function Dock({ id, room, children }: { id: string; room: string; childre
 
 const ALWAYS = new Set<Hotspot['at']>(['engine', 'roof', 'cabin', 'boot']);
 /** Markers fixed to points of the car, with the story behind each. */
+type P3 = [number, number, number];
+/** The main figures, pinned to the car: they turn with it and swap sides so they always face the visitor. */
+export function Figures({ v }: { v: Vehicle }) {
+  const id = v.model!;
+  const on = useStage((s) => s.arrived && !s.hotspots && s.view === 'orbit' && !s.driving), placed = useStage((s) => s.placed);
+  const svg = useRef<SVGSVGElement>(null), ul = useRef<HTMLUListElement>(null);
+  const list = useMemo(() => {
+    const q: { k: string; n: string; u: string }[] = [];
+    if (v.ps !== null) q.push({ k: 'engine', n: fmt(v.ps, 'PS')!, u: v.cc ? (v.cc < 950 ? `${v.cc} cc` : `${(v.cc / 1000).toFixed(1)} litres`) : 'peak power' });
+    if (v.length !== null) q.push({ k: 'length', n: fmt(v.length, 'mm')!, u: 'nose to tail' });
+    if (v.vmax !== null) q.push({ k: 'tail', n: fmt(v.vmax, 'km/h')!, u: 'top speed' });
+    if (v.kg !== null) q.push({ k: 'roof', n: fmt(v.kg, 'kg')!, u: 'empty weight' });
+    return q;
+  }, [v]);
+  useEffect(() => {
+    if (!on || world.focused()?.id !== id) return;
+    const s = size();
+    const ends = (k: string, side: 1 | -1): [P3, P3] => {
+      if (k === 'length') return [[side * (s.hw + 0.34), 0.01, s.front], [side * (s.hw + 0.34), 0.01, s.rear]];
+      const a = spot(k as 'engine' | 'roof' | 'tail');
+      if (k === 'engine') return [[0, s.h * 0.62, a[2] - 0.1], [side * -0.25, s.h + 0.34, a[2] + 0.25]];
+      if (k === 'roof') return [[0, s.h, a[2]], [side * -0.1, s.h + 0.42, a[2] - 0.2]];
+      return [[side * s.hw * 0.5, s.h * 0.62, s.rear + 0.12], [side * s.hw * 0.3, s.h + 0.22, s.rear - 0.35]];
+    };
+    let n = 0, taken: DOMRect[] = [];
+    return world.onFrame(() => {
+      const el = ul.current, g = svg.current, cam = director.camera, f = useStage.getState().focus;
+      if (!el || !g || !cam || world.focused()?.id !== id) return;
+      const c = world.fromCar(f, [0, 0, s.mid])!, l = world.fromCar(f, [1, 0, s.mid])!;
+      const side = (cam.position.x - c.x) * (l.x - c.x) + (cam.position.z - c.z) * (l.z - c.z) > 0 ? 1 : -1;
+      const fade = Math.max(0, 1 - scrollY / (innerHeight * 0.4));
+      el.style.opacity = g.style.opacity = String(fade);
+      if (n++ % 24 === 0) taken = ['.nav', '.v-name', '.dock'].flatMap((q) => [...document.querySelectorAll(q)].map((e) => e.getBoundingClientRect())).filter((r) => r.width > 0);
+      const put: { left: number; right: number; top: number; bottom: number }[] = [...taken];
+      list.forEach((q, i) => {
+        const [a, b] = ends(q.k, side), p = project(a, innerWidth, innerHeight), r = project(b, innerWidth, innerHeight);
+        const li = el.children[i] as HTMLElement, path = g.children[i] as SVGPathElement;
+        if (!p || !r) return;
+        const w = li.offsetWidth, h = li.offsetHeight;
+        let x = r.x, y = r.y - h / 2 - 6, d = `M${p.x.toFixed(1)} ${p.y.toFixed(1)}L${r.x.toFixed(1)} ${r.y.toFixed(1)}`;
+        if (q.k === 'length') {
+          // written nearer the far end, on the side of the line that faces away from the car
+          const t = p.y > r.y ? 0.7 : 0.3, o = project([side * (s.hw + 0.9), 0.01, s.front + (s.rear - s.front) * t], innerWidth, innerHeight)!;
+          const lx = p.x + (r.x - p.x) * t, ly = p.y + (r.y - p.y) * t, e = Math.hypot(r.x - p.x, r.y - p.y) || 1, turn = (o.x - lx) * (r.y - p.y) - (o.y - ly) * (r.x - p.x) > 0 ? 1 : -1, nx = (turn * (r.y - p.y)) / e, ny = (-turn * (r.x - p.x)) / e;
+          const off = Math.abs(nx) * (w / 2) + Math.abs(ny) * (h / 2) + 8;
+          x = lx + nx * off;
+          y = ly + ny * off;
+          for (const z of [s.front, s.rear]) {
+            const m = project([side * (s.hw + 0.24), 0.01, z], innerWidth, innerHeight)!, k = project([side * (s.hw + 0.44), 0.01, z], innerWidth, innerHeight)!;
+            d += `M${m.x.toFixed(1)} ${m.y.toFixed(1)}L${k.x.toFixed(1)} ${k.y.toFixed(1)}`;
+          }
+        }
+        // a label that would cover another one, the menu or the title waits until there is room
+        const box = { left: x - w / 2 - 6, right: x + w / 2 + 6, top: y - h / 2 - 2, bottom: y + h / 2 + 2 };
+        const free = p.on && r.on && box.left > 0 && box.right < innerWidth && !put.some((o) => box.left < o.right && box.right > o.left && box.top < o.bottom && box.bottom > o.top);
+        if (free) put.push(box);
+        li.style.opacity = path.style.opacity = free ? '' : '0';
+        li.style.transform = `translate(${(x - w / 2).toFixed(1)}px, ${(y - h / 2).toFixed(1)}px)`;
+        path.setAttribute('d', d);
+      });
+    });
+  }, [on, id, placed, list]);
+  if (!on) return null;
+  // the same figures stand in the table below, so screen readers skip these
+  return (
+    <div className="figures" aria-hidden="true">
+      <svg ref={svg}>{list.map((q, i) => <path key={q.k} pathLength={1} style={{ animationDelay: `${i * 0.12}s` }} />)}</svg>
+      <ul ref={ul}>{list.map((q, i) => <li key={q.k} data-k={q.k}><span style={{ animationDelay: `${0.35 + i * 0.12}s` }}><b className="num">{q.n}</b>{q.u}</span></li>)}</ul>
+    </div>
+  );
+}
+
 export function Hotspots({ id }: { id: string }) {
   const on = useStage((s) => s.hotspots && s.arrived && s.view === 'orbit'), placed = useStage((s) => s.placed);
   const [active, setActive] = useState<number | null>(null);

@@ -38,6 +38,9 @@ class Director {
   /** slow turn around the car, radians per second */
   spin = 0;
   held = false;
+  /** where the pointer rests on the page, -1..1; the camera leans a few centimetres after it */
+  pointer = { x: 0, y: 0 };
+  private lean = { x: 0, y: 0 };
   /** the page scrolls over the canvas, so the wheel and vertical swipes belong to the page */
   private paged = false;
 
@@ -103,11 +106,26 @@ class Director {
       c.maxDistance = Math.max(near + 0.2, Math.min(this.limit, this.reach()));
     }
     c.update(dt);
+    this.sway(cam, c, dt);
     const f = this.lens();
     if (Math.abs(cam.fov - f) > 0.01) {
       cam.fov = f;
       cam.updateProjectionMatrix();
     }
+  }
+
+  /** Parallax: near things slide past far ones as the pointer moves. Applied on top of the orbit, never fed back into it. */
+  private sway(cam: PerspectiveCamera, c: CameraControlsImpl, dt: number) {
+    const on = !this.held && this.inside === null && !reducedMotion(), k = 1 - Math.exp(-dt * 2.6);
+    this.lean.x += ((on ? this.pointer.x : 0) - this.lean.x) * k;
+    this.lean.y += ((on ? this.pointer.y : 0) - this.lean.y) * k;
+    if (Math.abs(this.lean.x) + Math.abs(this.lean.y) < 1e-3) return;
+    const d = cam.position.distanceTo(c.getTarget(tmp));
+    if (d < 1) return;
+    cam.translateX(this.lean.x * Math.min(d, 9) * 0.017);
+    cam.translateY(-this.lean.y * Math.min(d, 9) * 0.009);
+    cam.lookAt(tmp);
+    cam.updateMatrixWorld();
   }
 
   /** How far the camera can back away from its target before it meets a wall. */
