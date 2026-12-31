@@ -32,8 +32,8 @@ SPEC = dict(
     arches=[arch(0, 0.314, 0.345, 0.335), arch(L, 0.314, 0.345, 0.325)],
     window_trim=dict(mat="chrome", w=0.018, h=0.009),
     details=[
-        dict(view="front", poly=rect(-0.9, 0.790, 0.588, 0.712, 0.02), depth=0.055, central=True, flat=True, back="grille", solid=True, lim=0.0),
-        dict(view="rear", poly=rect(0.40, 0.78, 0.600, 0.715, 0.018), on=("body", "trunk"), depth=0.035, lens="lens_red", back="light_housing", lim=3.3),
+        dict(view="front", poly=rect(-0.9, 0.790, 0.588, 0.712, 0.02), depth=0.105, central=True, flat=True, back="grille", solid=True, lim=0.0),
+        dict(view="rear", poly=rect(0.40, 0.78, 0.600, 0.715, 0.018), solid=True, depth=0.035, lens="lens_red", back="light_housing", lim=3.3),
         dict(view="front", poly=rect(-0.9, 0.42, 0.265, 0.345, 0.025), depth=0.05, central=True, flat=True, back="grille", lim=0.0),
         dict(view="side", poly=[(0.44, 0.600), (0.545, 0.600), (0.535, 0.690), (0.44, 0.690)], r=0.012, depth=0.015, back="grille"),
     ],
@@ -42,7 +42,7 @@ SPEC = dict(
     boot=dict(x0=2.74, x1=3.56, floor=0.44),
     extras=[
         lambda c: [D.lamp(c, "front", u, 0.650, r, recess=0.018, depth=0.045, style="halogen", ring="chrome") for u, r in ((0.470, 0.056), (0.625, 0.060))],
-        lambda c: D.kidney(c, rect(0.010, 0.074, 0.566, 0.728), n=5, frame="chrome", fw=0.012, fh=0.026, r=0.024, off=-0.004, plane=True),
+        lambda c: D.kidney(c, rect(0.012, 0.076, 0.572, 0.724), n=5, frame="chrome", fw=0.012, fh=0.026, r=0.024, off=-0.004, plane=True),
         lambda c: D.slats(c, "front", rect(0.080, 0.400, 0.596, 0.704), 7, "satin", vertical=False, r=0.005, off=-0.020, h=0.010, w=0.004),
         lambda c: c.strip("front", [(0.0, 0.470), (0.80, 0.470), (1.10, 0.470), (1.30, 0.470)], "chrome", w=0.075, h=0.030, weld=True),
         lambda c: c.strip("front", [(0.0, 0.470), (0.80, 0.470), (1.10, 0.470), (1.28, 0.470)], "trim_black", w=0.022, h=0.012, base=0.026, weld=True),

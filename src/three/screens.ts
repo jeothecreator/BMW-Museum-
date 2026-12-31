@@ -81,11 +81,11 @@ export function infotainment(title: string, accent = '#4aa3ff', wide = true) {
       c.fillStyle = '#e9eef4';
       c.font = `500 46px ${FONT}`;
       c.textAlign = 'left';
-      c.fillText(title, 36, 74);
+      c.fillText(title, 78, 74);
       for (let i = 0; i < 4; i++) {
         c.fillStyle = i === 1 ? accent : 'rgba(255,255,255,.55)';
         c.font = `400 32px ${FONT}`;
-        c.fillText(['Radio', 'Navigation', 'Telephone', 'Settings'][i], 36, 142 + i * 44);
+        c.fillText(['Radio', 'Navigation', 'Telephone', 'Settings'][i], 78, 142 + i * 44);
       }
     }
   });

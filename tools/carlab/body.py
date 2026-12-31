@@ -255,7 +255,7 @@ class Car:
             elif view == "rear":
                 d = np.maximum(d, (lim if lim is not None else B.L + 0.05) - x)
             elif view == "side":
-                d = np.maximum(d, 0.30 - np.abs(P[:, 1]))
+                d = np.maximum(d, (lim if lim is not None else 0.30) - np.abs(P[:, 1]))
             elif view == "top":
                 d = np.maximum(d, (lim if lim is not None else 0.5) - P[:, 2])
             return d
@@ -413,19 +413,22 @@ class Car:
             P = np.vstack([P[::-1] * [1, -1, 1], P[1:]])
             N = np.vstack([N[::-1] * [1, -1, 1], N[1:]])
             both = False
-        if view == "side" and node == "body" and both and not closed and getattr(self, "fields", None):
+        panels = [(d["name"], "door_" + d["name"] + "{s}") for d in self.S.get("doors", [])] if view == "side" else [("trunk", "trunk")] if view == "rear" and "trunk" in self.S else []
+        if panels and node == "body" and both and not closed and getattr(self, "fields", None):
             own = np.full(len(P), -1)
-            for i, d in enumerate(self.S.get("doors", [])):
-                f = self.fields[d["name"]](P)
+            for i, (key, _) in enumerate(panels):
+                f = self.fields[key](P)
                 own[f < -0.003] = i
                 own[np.abs(f) <= 0.003] = -2
             brk = np.r_[0, np.where(np.diff(own))[0] + 1, len(P)]
             if len(brk) > 2:
                 for a, b in zip(brk[:-1], brk[1:]):
                     if own[a] != -2 and b - a > 2:
-                        n2 = "body" if own[a] == -1 else "door_" + self.S["doors"][own[a]]["name"] + "{s}"
+                        n2 = "body" if own[a] == -1 else panels[own[a]][1]
                         self.both(n2, mat, sweep(P[a:b], N[a:b], False, round_profile(w, h, 3, base), smooth=smooth))
                 return
+            if own[0] >= 0:
+                node = panels[own[0]][1]
         m = sweep(P, N, closed, round_profile(w, h, 3, base), smooth=smooth)
         if both and view != "none":
             self.both(node, mat, m)
@@ -521,8 +524,9 @@ class Car:
                 self.fields[key] = lambda P, f=self.fields[key]: np.maximum(f(P), np.max([0.006 - g(P) for g in keep], axis=0))
         for key, node, central in panels:
             f = self.fields[key]
-            inside, rest = split(M, f(M.V) + gap, B)
-            _, M = split(rest, f(rest.V) - gap, B)
+            g = gap * 1.45 if key == "trunk" else gap  # seen edge-on, so a little wider
+            inside, rest = split(M, f(M.V) + g, B)
+            _, M = split(rest, f(rest.V) - g, B)
             edge = flange(inside, S.get("panel_depth", {}).get(key, 0.05 if not central else 0.022), 0.0022, skip_seam=True)
             if central:
                 self.add(node, "paint", mirror_weld(edge))
@@ -775,6 +779,14 @@ class Car:
                 ring, _ = split(sk, np.abs(f(sk.V)) - 0.034)
                 if len(ring.F):
                     self.both("body", "rubber", join([ring, ring.flip()]))
+        if "front_door" in self.fields:
+            f = self.fields["front_door"]
+            sk = extract(B, lo, hi, 0.024, level=-0.030, proj=2)
+            sk, _ = split(sk, np.abs(f(sk.V)) - 0.045)
+            _, sk = split(sk, self.dlo_field()(sk.V) - 0.012)
+            if len(sk.F):
+                sk = mirror_weld(sk)
+                self.add("body", "rubber", join([sk, sk.flip()]))
         e = S.get("engine")
         if e and e.get("lid", "hood") == "hood" and "hood" in self.fields:
             c = extract(B, lo, hi, 0.030, level=-0.036, proj=2)

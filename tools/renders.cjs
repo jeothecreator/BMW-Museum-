@@ -26,7 +26,7 @@ const ids = process.argv.slice(2).length ? process.argv.slice(2) : fs.readdirSyn
         car.root.children.forEach((o) => o !== car.body && o.isMesh && (o.visible = !side));
         const W = 1440, T = 810;
         if (side) {
-          const D = 70, half = L / 2;
+          const D = 70, half = Math.max(L / 2, ((H / 2) * W) / T * 1.03);
           c.fov = (2 * Math.atan((half * T) / W / (D - hw)) * 180) / Math.PI;
           c.position.set(D, y0 + H / 2, mid);
           c.up.set(0, 1, 0);

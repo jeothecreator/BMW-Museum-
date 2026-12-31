@@ -32,9 +32,9 @@ SPEC = dict(
     arches=[arch(0, 0.295, 0.332), arch(L, 0.295, 0.332, 0.322)],
     window_trim=dict(mat="chrome", w=0.014, h=0.008),
     details=[
-        dict(view="front", poly=rect(-0.9, 0.705, 0.578, 0.752, 0.02), depth=0.045, central=True, flat=True, back="grille", solid=True, lim=0.0),
+        dict(view="front", poly=rect(-0.9, 0.705, 0.578, 0.752, 0.02), depth=0.095, central=True, flat=True, back="grille", solid=True, lim=0.0),
         dict(view="front", poly=rect(-0.9, 0.44, 0.255, 0.400, 0.03), depth=0.06, central=True, flat=True, back="grille", lim=0.0),
-        dict(view="rear", poly=rect(0.415, 0.735, 0.615, 0.745, 0.022), on=("body", "trunk"), depth=0.035, lens="lens_red", back="light_housing", lim=3.2),
+        dict(view="rear", poly=rect(0.415, 0.735, 0.615, 0.745, 0.022), solid=True, depth=0.035, lens="lens_red", back="light_housing", lim=3.2),
     ],
     cabin=dict(x0=0.50, x1=2.52, floor=0.245, dash="e30", dash_x=0.955, dash_z=0.915, seat_x=1.53, seat_y=0.325, seats="classic", rear=dict(x=2.14, w=1.04, h=0.46, z=0.03, rests=False), wheel="m_classic", gear="manual"),
     engine=dict(kind="i4t", x0=-0.60, x1=0.48, x=-0.26, z=0.36, floor=0.31, hw=0.55, scale=0.92),
@@ -57,7 +57,7 @@ SPEC = dict(
         lambda c: D.wipers(c, 0.745),
         lambda c: m_stripes(c, 0.470),
         lambda c: c.strip("side", [(-0.55, 0.802), (3.30, 0.788)], "chrome", w=0.013, h=0.008),
-        lambda c: D.aero_kit(c, stock_spoiler="lip", tail=L + 0.86, tail_w=0.54, wing_z=1.10, wing_span=1.30, wing_x=L + 0.70, skirt=(0.38, 2.12), lip_h=0.034, wing_mat="trim_black", splitter_w=0.85),
+        lambda c: D.aero_kit(c, stock_spoiler="lip", tail=L + 0.86, tail_w=0.54, wing_z=1.10, wing_span=1.30, wing_x=L + 0.70, skirt=(0.38, 2.12), lip_h=0.044, wing_mat="trim_black", splitter_w=0.85),
     ],
 )
 

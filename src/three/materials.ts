@@ -152,7 +152,7 @@ const paint = (hex: string, finish: Finish) => {
   return m;
 };
 export const carbon = (matte = false) => make('carbon', { color: 0x2a2c2f, roughness: 0.38, metalness: 0.35, clearcoat: matte ? 0.25 : 1, clearcoatRoughness: matte ? 0.45 : 0.03 });
-const gloss = (hex: number, r = 0.08) => make('plain', { color: hex, roughness: r, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03 });
+const gloss = (hex: number, r = 0.08) => make('plain', { color: hex, roughness: r, metalness: 0, specularIntensity: 0, clearcoat: 1, clearcoatRoughness: 0.03 });
 
 /* ------------------------------------------------------------------ cabin */
 export function leatherMaterial(kind: LeatherKind, hex: string, accent = '#8a8d92'): CarMaterial {

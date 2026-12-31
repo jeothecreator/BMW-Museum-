@@ -15,7 +15,7 @@ const out = args.find((a) => a.startsWith('--out='))?.slice(6) ?? '.';
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 
 // error budget in metres, by finish: what reflects needs the most care
-const BUDGET = { paint: 0.00025, paint_roof: 0.00025, glass: 0.0003, chrome: 0.0007, rim: 0.0011, rubber: 0.0012, void: 0.006, underbody: 0.005, carpet: 0.004, headliner: 0.003, trim_black: 0.0012, tyre: 0.0012, leather: 0.0012, leather2: 0.0012, dash: 0.0012, engine: 0.0015, metal_dark: 0.0018 };
+const BUDGET = { paint: 0.00025, paint_roof: 0.00025, glass: 0.0003, chrome: 0.0007, rim: 0.0011, rubber: 0.0012, void: 0.006, underbody: 0.0015, carpet: 0.004, headliner: 0.003, trim_black: 0.0012, tyre: 0.0012, leather: 0.0012, leather2: 0.0012, dash: 0.0012, engine: 0.0015, metal_dark: 0.0018 };
 
 for (const file of args.filter((a) => !a.startsWith('--'))) {
   const doc = await io.read(file);

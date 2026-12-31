@@ -8,7 +8,7 @@ from .common import arch, flare, rect
 L = 2.562
 
 SPEC = dict(
-    id="e30-m3", L=L, open=False,
+    id="e30-m3", L=L, gh_low=0.06, open=False,
     wheels=dict(rF=0.303, rR=0.303, yF=0.706, yR=0.712, wF=0.205, wR=0.205, rim=0.200, style="bbs"),
     deck=[(-0.80, 0.655), (-0.765, 0.700), (-0.70, 0.722), (-0.40, 0.768), (0.0, 0.820), (0.40, 0.868), (0.66, 0.905),
           (1.2, 0.925), (2.0, 0.945), (2.60, 0.985), (2.90, 1.000), (3.30, 1.002), (3.50, 0.996), (3.56, 0.975)],
@@ -47,15 +47,15 @@ SPEC = dict(
     arches=[arch(0, 0.303, 0.352, 0.352), arch(L, 0.303, 0.352, 0.350)],
     window_trim=dict(mat="trim_black", w=0.016, h=0.007),
     seams=[
-        dict(f=lambda c: c.shape_field("side", rect(-1.2, -0.27, -0.5, 0.531), 0.001)),
+        dict(f=lambda c: c.shape_field("side", rect(-1.2, -0.27, -0.5, 0.531), 0.001, -1)),
     ],
     details=[
         # full width black grille panel, quad round lamps
-        dict(view="front", poly=rect(-0.9, 0.735, 0.540, 0.692, 0.015), depth=0.055, central=True, wall="trim_black", back="grille", flat=True, lim=0.0),
+        dict(view="front", poly=rect(-0.9, 0.735, 0.540, 0.692, 0.015), depth=0.115, central=True, wall="trim_black", back="grille", flat=True, lim=0.0),
         dict(view="front", poly=rect(-0.9, 0.34, 0.205, 0.330, 0.03), depth=0.07, central=True, back="grille", flat=True, lim=0.0),
         dict(view="front", poly=rect(0.40, 0.70, 0.215, 0.325, 0.03), depth=0.06, back="grille", flat=True, lim=0.0),
         # wrap-round rear lamps
-        dict(view="rear", poly=rect(0.44, 0.86, 0.622, 0.775, 0.018), depth=0.04, on=("body", "trunk"), lens="lens_red", back="light_housing", wall="trim_black", lim=3.2),
+        dict(view="rear", poly=rect(0.44, 0.86, 0.622, 0.775, 0.018), depth=0.04, solid=True, lens="lens_red", back="light_housing", wall="trim_black", lim=3.2),
         dict(view="rear", poly=rect(-0.9, 0.42, 0.615, 0.775, 0.02), depth=0.012, on="trunk", central=True, back="trim_black", lim=3.2),
         dict(view="front", poly=rect(0.47, 0.70, 0.428, 0.472, 0.012), depth=0.03, lens="lens_amber", back="light_housing", lim=0.0),
     ],

@@ -78,7 +78,7 @@ def _shell(car):
 
     m = extract(f, (x0 - 0.05, 0, zf - 0.05), (x1 + 0.05, max(p[1] for p in S["W"]) + 0.02, car.zmax), 0.030)
     doors = [car.fields[d["name"]] for d in S.get("doors", [])]
-    m = _cut(m, [lambda P, g=g: g(P) - 0.001 for g in doors] + [lambda P, g=g: g(P) for g in _glass(car)])
+    m = _cut(m, [lambda P, g=g: np.maximum(g(P) - 0.001, -0.140 - B(P)) for g in doors] + [lambda P, g=g: g(P) for g in _glass(car)])
     if "front_door" in car.fields:
         g = car.fields["front_door"]
         m = _cut(m, [lambda P: g(P)])
@@ -405,7 +405,7 @@ def _box(car, x0, x1, hw, zf, t, cut, mat, floor_mat=None, step=0.032):
     B = car.B
     f = lambda P: smax(smax(smax(B(P) + t, np.maximum(x0 - P[:, 0], P[:, 0] - x1), 0.04), smax(np.abs(P[:, 1]) - hw, zf - P[:, 2], 0.05), 0.05), np.maximum(B.wells(P), car.pockets(P)), 0.02)
     m = extract(f, (x0 - 0.05, 0, zf - 0.04), (x1 + 0.05, hw + 0.03, car.zmax), step)
-    m = _cut(m, [lambda P: cut(P) + 0.006])
+    m = _cut(m, [lambda P: np.maximum(cut(P) + 0.006, -0.070 - B(P))])  # open only right under the lid
     m = mirror_weld(m)
     if floor_mat:
         fl, m = split(m, m.V[:, 2] - (zf + 0.03))
@@ -464,10 +464,24 @@ def _bay(car):
 
 def _luggage(car):
     t = car.S.get("boot")
-    if not t:
-        return
-    cut = car.fields[t.get("lid", "trunk")]
-    _box(car, t["x0"], t["x1"], t.get("hw", 0.62), t["floor"], 0.030, cut, "carpet", "carpet")
+    if t:
+        _box(car, t["x0"], t["x1"], t.get("hw", 0.62), t["floor"], 0.030, car.fields[t.get("lid", "trunk")], "carpet", "carpet")
+        if t.get("lid", "trunk") == "trunk" and not car.S.get("trunk", {}).get("hatch"):
+            _lining(car, t["x0"] - 0.40, t["floor"], "carpet")
+    e = car.S.get("engine")
+    if e and e.get("lid") == "trunk":
+        _lining(car, e["x0"] + 0.02, e["floor"], e.get("mat", "paint_bay"))
+
+
+def _lining(car, x0, floor, mat):
+    """Closes the space behind the rear wings and lamps, which is seen when the lid is up."""
+    B = car.B
+    m = extract(B, (x0, 0, floor - 0.02), (car.xmax + 0.02, max(p[1] for p in car.S["W"]) + 0.12, car.zmax), 0.024, level=-0.049)
+    _, m = split(m, car.fields["trunk"](m.V) + 0.020)
+    m, _ = split(m, B.wells(m.V, -0.090))
+    m = _cut(m, [lambda P, g=g: g(P) for g in _glass(car)])
+    if len(m.F):
+        car.add("body", mat, mirror_weld(m).flip())
 
 
 def _lids(car):
@@ -491,3 +505,10 @@ def _lids(car):
         rim, mid = split(m, -(f(m.V) + 0.075))
         car.add(key, "paint", mirror_weld(rim).flip())
         car.add(key, "trim_black", mirror_weld(mid).flip())
+    if "front_door" in car.fields:  # the door is the front of the car: its inside is painted sheet
+        f = car.fields["front_door"]
+        m = extract(B, (car.xmin - 0.02, 0, 0.10), (0.6, 0.95, car.zmax), 0.024, level=-0.022)
+        m, _ = split(m, f(m.V) + 0.004)
+        m = _cut(m, [lambda P, g=g: g(P) for g in _glass(car)])
+        if len(m.F):
+            car.add("front_door", "paint", mirror_weld(m).flip())

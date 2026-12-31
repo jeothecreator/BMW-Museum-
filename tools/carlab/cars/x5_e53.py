@@ -7,7 +7,7 @@ LAMP = [(0.330, 0.870, 0.02), (0.64, 0.850, 0.05), (0.96, 0.880, 0.05), (1.09, 0
 KID = [(0.024, 0.822), (0.170, 0.822), (0.222, 0.862), (0.214, 0.985), (0.034, 0.994)]
 
 SPEC = dict(
-    id="e53-x5", L=L,
+    id="e53-x5", L=L, gh_low=0.06,
     wheels=dict(rF=0.369, rR=0.369, yF=0.788, yR=0.788, wF=0.265, wR=0.285, rim=0.254, style="star"),
     deck=[(-0.84, 0.850), (-0.80, 0.960), (-0.70, 1.010), (-0.45, 1.058), (0.0, 1.100), (0.45, 1.128), (0.76, 1.142),
           (1.4, 1.135), (2.4, 1.150), (3.2, 1.165), (3.65, 1.155), (3.85, 1.130)],
@@ -38,7 +38,7 @@ SPEC = dict(
     arches=[arch(0, 0.369, 0.402), arch(L, 0.369, 0.402)],
     window_trim=dict(mat="gloss_black", w=0.016, h=0.007),
     sill=dict(z=[(-1.0, 0.400), (0.40, 0.395), (0.44, 0.385), (2.36, 0.395), (2.40, 0.420), (4.0, 0.430)], mat="cladding", sm=0.004),
-    seams=[dict(f=lambda c: c.shape_field("side", rect(-1.3, -0.24, -0.5, 0.800), 0.001)), dict(f=lambda c: c.shape_field("side", rect(L + 0.24, L + 1.4, -0.5, 0.745), 0.001))],
+    seams=[dict(f=lambda c: c.shape_field("side", rect(-1.3, -0.24, -0.5, 0.800), 0.001, -1)), dict(f=lambda c: c.shape_field("side", rect(L + 0.24, L + 1.4, -0.5, 0.745), 0.001, -1))],
     details=[
         dict(view="front", poly=KID, r=0.02, depth=0.05, flat=True, back="grille", solid=True, lim=0.3),
         dict(view="front", poly=LAMP, depth=0.055, lens="lens_clear", back="light_housing", wall="gloss_black", solid=True, lim=0.6),

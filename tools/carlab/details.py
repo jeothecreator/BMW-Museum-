@@ -99,7 +99,9 @@ def kidney(car, poly, *, view="front", node="body", n=7, frame="chrome", fw=0.01
         pts = car.B.at(view, np.interp(t, seg, q[:, 0]), np.interp(t, seg, q[:, 1]))
         N = field_normals(car.B, pts)
         if plane:  # upright classic kidney: one flat casting rather than a wrap of the nose
-            k = np.polyfit(pts[:, 2], pts[:, 0], 1)
+            low = pts[:, 2] < np.quantile(pts[:, 2], 0.62)  # the top may already roll over onto the bonnet
+            pts = np.stack([pts[:, 0], np.interp(t, seg, q[:, 0]) * np.sign(pts[:, 1].sum() or 1), np.interp(t, seg, q[:, 1])], 1)
+            k = np.polyfit(pts[low, 2], pts[low, 0], 1)
             pts[:, 0] = np.polyval(k, pts[:, 2]) - 0.004
             N = np.tile(np.array([-1.0, 0, k[0]]) / np.hypot(1, k[0]), (len(pts), 1))
         car.both(node, frame, sweep(pts, N, True, round_profile(fw, fh, 4, -fh * 0.45), smooth=0.8))
@@ -376,7 +378,7 @@ def aero_kit(car, *, stock_spoiler=None, tail=None, tail_w=0.60, wing_z=None, wi
     if tail:
         p = "trunk_" if node_parent == "trunk" else ""
         option(car, f"opt_{p}lip", "spoiler", "Lip spoiler", stock_spoiler == "lip")
-        lip_spoiler(car, f"opt_{p}lip", tail, tail_w, lip_h)
+        lip_spoiler(car, f"opt_{p}lip", tail, tail_w, lip_h, wing_mat)
         option(car, f"opt_{p}duck", "spoiler", "Ducktail", stock_spoiler == "duck")
         lip_spoiler(car, f"opt_{p}duck", tail, tail_w, lip_h * 2.4, chord=0.15)
         if wing_z:

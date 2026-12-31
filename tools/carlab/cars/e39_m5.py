@@ -37,7 +37,7 @@ SPEC = dict(
     roof_panel=dict(x0=1.44, x1=2.66),
     arches=[arch(0, 0.326, 0.356), arch(L, 0.327, 0.356)],
     window_trim=dict(mat="gloss_black", w=0.016, h=0.007),
-    seams=[dict(f=lambda c: c.shape_field("side", rect(-1.3, -0.24, -0.5, 0.590), 0.001)), dict(f=lambda c: c.shape_field("side", rect(L + 0.20, L + 1.4, -0.5, 0.643), 0.001))],
+    seams=[dict(f=lambda c: c.shape_field("side", rect(-1.3, -0.24, -0.5, 0.590), 0.001, -1)), dict(f=lambda c: c.shape_field("side", rect(L + 0.20, L + 1.4, -0.5, 0.643), 0.001, -1))],
     details=[
         dict(view="front", poly=KID, r=0.02, solid=True, depth=0.05, flat=True, back="grille", lim=0.3),
         dict(view="front", poly=LAMP, solid=True, depth=0.055, lens="lens_clear", back="light_housing", wall="gloss_black", lim=0.6),

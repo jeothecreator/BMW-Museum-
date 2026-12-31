@@ -13,7 +13,7 @@ def black_frame(c):
 
 
 SPEC = dict(
-    id="i01-i3", L=L,
+    id="i01-i3", L=L, gh_low=0.05,
     wheels=dict(rF=0.350, rR=0.350, yF=0.785, yR=0.788, wF=0.160, wR=0.175, rim=0.2415, style="blade"),
     deck=[(-0.72, 0.700), (-0.69, 0.815), (-0.60, 0.890), (-0.36, 0.965), (0.0, 1.040), (0.25, 1.080), (0.50, 1.095),
           (1.2, 1.050), (1.9, 1.020), (2.5, 1.040), (3.0, 1.050), (3.28, 1.030)],
@@ -27,7 +27,7 @@ SPEC = dict(
     bottom=[(-0.7, 0.155), (0, 0.165), (2.5, 0.170), (3.2, 0.240)],
     r_shoulder=[(-0.7, 0.13), (0.5, 0.12), (2.4, 0.12), (3.2, 0.10)], r_front=0.17, r_rear=0.17, r_front_top=0.10, r_rear_top=0.08, r_bottom=0.05,
     flares=[flare(0, 0.35, 0.50, 0.50, amp=0.030, soft=0.22), flare(L, 0.35, 0.53, 0.53, amp=0.032, soft=0.24)],
-    ridges=[dict(kind="fold", path=[(0.3, 0.420), (1.2, 0.400), (2.3, 0.560)], x0=0.44, x1=2.20, w=0.022, up=0.10, down=0.16, reach=(0.18, 0.16), fade=0.25), dict(kind="fold", path=[(-0.4, 0.860), (0.8, 0.905), (1.9, 0.850), (3.0, 0.930)], x0=-0.10, x1=2.75, w=0.022, up=0.16, down=0.03, fade=0.50)],
+    ridges=[dict(kind="fold", path=[(0.3, 0.420), (1.2, 0.400), (2.3, 0.560)], x0=0.44, x1=2.20, w=0.022, up=0.10, down=0.16, reach=(0.18, 0.16), fade=0.25), dict(kind="fold", path=[(-0.4, 0.860), (0.8, 0.905), (1.9, 0.850), (3.0, 0.930)], x0=-0.10, x1=2.65, w=0.022, up=0.16, down=0.03, fade=0.60)],
     roof=[(-0.04, 0.930), (0.18, 1.065), (0.86, 1.450), (1.06, 1.530), (1.55, 1.578), (2.20, 1.566), (2.70, 1.515), (2.88, 1.445), (3.14, 1.060), (3.22, 0.92)],
     roof_sm=0.050, roof_crown=0.080, r_cant=0.090, r_join=0.024, roof_mid=1.8,
     gw=[(0.1, 0.760), (0.9, 0.790), (2.2, 0.785), (3.2, 0.740)], belt=[(0.1, 1.045), (0.8, 1.045), (1.4, 1.015), (2.0, 1.000), (3.1, 1.03)], tumble=0.30, tumble_curve=0.18, ws_wrap=0.18, rw_wrap=0.12,
@@ -50,7 +50,7 @@ SPEC = dict(
         dict(view="front", poly=[(-0.9, 0.300), (0.62, 0.300), (0.80, 0.385), (0.52, 0.440), (0.38, 0.490), (-0.9, 0.495)], r=0.04, depth=0.04, central=True, flat=True, back="gloss_black", lim=0.2),
         dict(view="rear", poly=[(0.40, 0.740), (0.69, 0.725), (0.695, 0.830), (0.69, 0.965), (0.43, 0.960)], r=0.04, on="trunk", depth=0.030, lens="lens_red", back="gloss_black", lim=2.8),
     ],
-    cabin=dict(x0=0.20, x1=3.02, floor=0.300, dash="ev", dash_x=0.740, dash_z=1.045, seat_x=1.38, seat_y=0.365, seats="modern", rear=dict(x=2.18, w=1.02, h=0.54, z=0.10), wheel="yoke", gear="ev", idrive=True, eye=0.96, seat_z=0.05, console=False, ambient=True),
+    cabin=dict(x0=0.20, x1=3.02, floor=0.282, dash="ev", dash_x=0.740, dash_z=1.045, seat_x=1.38, seat_y=0.365, seats="modern", rear=dict(x=2.18, w=1.02, h=0.54, z=0.10), wheel="yoke", gear="ev", idrive=True, eye=0.96, seat_z=0.05, console=False, ambient=True),
     engine=dict(kind="ev", x0=-0.52, x1=0.16, x=-0.42, z=0.44, floor=0.42, hw=0.50, brace=False, scale=0.85, mat="trim_black"),
     extras=[
         lambda c: D.kidney(c, KID, n=0, frame="i_blue", fw=0.012, fh=0.012, r=0.03),
