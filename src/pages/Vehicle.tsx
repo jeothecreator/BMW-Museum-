@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import { useParams } from 'react-router-dom';
 import { carById } from '../data/cars';
 import { HALLS } from '../data/halls';
+import { PHOTOS } from '../data/photos';
 import { TIMELINE } from '../data/timeline';
 import { fmt, VEHICLES, vehicle, years, type Vehicle as V } from '../data/vehicles';
 import { reducedMotion, useStage } from '../state/stage';
@@ -10,6 +11,7 @@ import { reset, view } from '../three/views';
 import { world } from '../three/world';
 import { Elevation, Picture } from '../ui/Elevation';
 import { Foot, Go, useTitle, useTone } from '../ui/parts';
+import { Photo, PhotoCard } from '../ui/Photo';
 import { PowerField, SpecSheet } from '../ui/Spec';
 import { Dock, Figures, Hotspots } from '../ui/Viewer';
 import NotFound from './NotFound';
@@ -72,6 +74,7 @@ function Record({ v }: { v: V }) {
   useEffect(() => {
     if (!v.model) useStage.getState().enter('none');
   }, [v]);
+  const photo = PHOTOS[v.id];
   const halls = HALLS.filter((h) => v.tags.some((t) => h.tags.includes(t)));
   const shown = HALLS.filter((h) => v.model && h.cars.includes(v.model));
   const moment = TIMELINE.find((m) => m.cars.includes(v.id));
@@ -91,8 +94,8 @@ function Record({ v }: { v: V }) {
         ) : (
           <header className="wrap v-plain">
             <h1 className="display">{v.name}</h1>
-            <p className="lede">{years(v)}{v.gen ? `, ${v.gen}` : ''}. There is no 3D model of this car yet{v.length && v.height && v.wheelbase ? ', so here it is as a drawing to scale' : ''}.</p>
-            {v.length && v.height && v.wheelbase ? <Elevation v={v} dims span={Math.max(5200, v.length + 500)} className="v-draw" /> : null}
+            <p className="lede">{years(v)}{v.gen ? `, ${v.gen}` : ''}. There is no 3D model of this car yet{!photo && v.length && v.height && v.wheelbase ? ', so here it is as a drawing to scale' : ''}.</p>
+            {photo ? <Photo v={v} first /> : v.length && v.height && v.wheelbase ? <Elevation v={v} dims span={Math.max(5200, v.length + 500)} className="v-draw" /> : null}
           </header>
         )}
         <div className="v-body" data-solid={v.model ? '' : undefined}>
@@ -108,8 +111,9 @@ function Record({ v }: { v: V }) {
             )}
             <div className="v-cols">
               <SpecSheet v={v} />
-              {v.model && <Elevation v={v} dims className="v-draw small" />}
+              {(v.model || (photo && v.length && v.height && v.wheelbase)) && <Elevation v={v} dims className="v-draw small" />}
             </div>
+            {v.model && <Photo v={v} />}
             <PowerField v={v} />
             <section className="v-links">
               {shown.length > 0 && <p>On show in {shown.map((h, i) => <span key={h.id}>{i ? ' and ' : ''}<Go className="link" to={`/museum/${h.id}?car=${v.model}`}>Hall {h.no}, {h.name}</Go></span>)}.</p>}
@@ -119,7 +123,7 @@ function Record({ v }: { v: V }) {
             </section>
             <section className="v-kin">
               <h2 className="head">Close relatives</h2>
-              <ul className="cards">{kin.map((q) => <Card key={q.id} v={q} />)}</ul>
+              <ul className="cards">{kin.map((q) => <Card key={q.id} v={q} photo />)}</ul>
             </section>
           </div>
         </div>
@@ -129,13 +133,13 @@ function Record({ v }: { v: V }) {
   );
 }
 
-export function Card({ v, children }: { v: V; children?: React.ReactNode }) {
+export function Card({ v, photo, children }: { v: V; photo?: boolean; children?: React.ReactNode }) {
   return (
     <li className="card">
       <Go to={`/vehicle/${v.id}`}>
-        <Picture v={v} />
+        {photo ? <PhotoCard v={v} /> : <Picture v={v} />}
         <strong>{v.name}</strong>
-        <span className="small">{years(v)}{v.ps ? <>, <span className="num">{v.ps} PS</span></> : null}</span>
+        <span className="small">{years(v)}{v.ps ? <>, <span className="num">{v.ps} PS</span></> : null}{photo && v.model ? ', in 3D' : ''}</span>
       </Go>
       {children}
     </li>

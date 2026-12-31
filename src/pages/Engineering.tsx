@@ -108,7 +108,7 @@ function Lab({ topic }: { topic: (typeof TOPICS)[number] }) {
   const open = (id: Topic) => (id === 'aerodynamics' || aero ? void travel(`/engineering/${id}`) : slip(`/engineering/${id}`));
   const label = rig?.labels.find((l) => l.id === active);
   return (
-    <div className="page over lab">
+    <main className="page over lab">
       <nav className="lab-topics" aria-label="Topics">
         {TOPICS.map((t) => <a key={t.id} href={`/engineering/${t.id}`} aria-current={t.id === topic.id ? 'page' : undefined} onClick={(ev) => { if (ev.metaKey || ev.ctrlKey || ev.shiftKey) return; ev.preventDefault(); open(t.id); }}>{t.name}</a>)}
       </nav>
@@ -138,7 +138,7 @@ function Lab({ topic }: { topic: (typeof TOPICS)[number] }) {
         </aside>
       )}
       <button type="button" className="round lab-night" aria-pressed={night} aria-label={night ? 'Lights on' : 'Lights down'} title={night ? 'Lights on' : 'Lights down'} onClick={() => useStage.getState().toggleNight('lab')}><Icon n={night ? 'sun' : 'moon'} /></button>
-    </div>
+    </main>
   );
 }
 

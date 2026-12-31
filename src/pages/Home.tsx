@@ -126,7 +126,7 @@ export default function Home() {
   }, [q]);
 
   return (
-    <div ref={root}>
+    <main ref={root}>
       <div className="page over rail" ref={rail}>
         <section className="beat" data-first>
           <div className="beat-in">
@@ -232,6 +232,6 @@ export default function Home() {
         </section>
         <Foot />
       </div>
-    </div>
+    </main>
   );
 }

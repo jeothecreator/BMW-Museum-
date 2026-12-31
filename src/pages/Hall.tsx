@@ -82,7 +82,7 @@ function Room({ id }: { id: string }) {
   const more = useMemo(() => VEHICLES.filter((v) => v.tags.some((t) => h.tags.includes(t)) && !h.cars.includes(v.id)).sort((a, b) => a.from - b.from), [h]);
 
   return (
-    <div className="page over hall" data-phase={phase} data-seated={view !== 'orbit'}>
+    <main className="page over hall" data-phase={phase} data-seated={view !== 'orbit'}>
       <header className="hall-top">
         <h1><span className="num">Hall {h.no}</span> {h.name}</h1>
         <div className="row">
@@ -142,6 +142,6 @@ function Room({ id }: { id: string }) {
           </ul>
         </aside>
       )}
-    </div>
+    </main>
   );
 }

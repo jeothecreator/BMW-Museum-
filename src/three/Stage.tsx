@@ -110,7 +110,7 @@ export default function Stage() {
   const ref = usePointer();
   const on = useStage((s) => s.scene !== 'none'), covered = useStage((s) => s.covered);
   return (
-    <div className="stage" ref={ref} data-on={on} aria-hidden="true">
+    <div className="stage" ref={ref} data-on={on} data-covered={covered} aria-hidden="true">
       <Canvas
         frameloop={on && !covered ? 'always' : 'never'}
         gl={{ antialias: true, powerPreference: 'high-performance', alpha: still, stencil: false }}

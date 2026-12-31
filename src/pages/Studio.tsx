@@ -39,7 +39,7 @@ function Choice<T extends string>({ title, list, names, value, onPick }: { title
 function Group({ title, note, children }: { title: string; note?: ReactNode; children: ReactNode }) {
   return (
     <section className="group">
-      <h3>{title}{note && <span>{note}</span>}</h3>
+      <h2>{title}{note && <span>{note}</span>}</h2>
       {children}
     </section>
   );
@@ -126,7 +126,7 @@ function Bench({ car }: { car: CarModel }) {
   };
 
   return (
-    <div className="page over studio" data-seated={seat !== 'orbit'} data-folded={folded}>
+    <main className="page over studio" data-seated={seat !== 'orbit'} data-folded={folded}>
       <header className="studio-top">
         <h1 className="sr">{car.name} in the studio</h1>
         <label className="studio-pick">
@@ -146,8 +146,10 @@ function Bench({ car }: { car: CarModel }) {
       )}
 
       <aside className="bench" aria-label="Configurator">
-        <div className="bench-tabs" role="tablist">
+        <div className="bench-tabs">
+          <div role="tablist" aria-label="What to change">
           {TABS.map((t) => <button type="button" key={t} role="tab" aria-selected={t === tab} onClick={() => open(t)}>{t}</button>)}
+          </div>
           <button type="button" className="fold" aria-expanded={!folded} aria-label={folded ? 'Show options' : 'Hide options'} onClick={() => setFolded(!folded)}><Icon n={folded ? 'plus' : 'close'} /></button>
         </div>
         <div className="bench-body" ref={body} role="tabpanel" aria-label={tab}>
@@ -243,7 +245,7 @@ function Bench({ car }: { car: CarModel }) {
           <button type="button" className="btn quiet" disabled={!changed} onClick={() => resetConfig(id)}><Icon n="reset" />Back to factory form</button>
         </footer>
       </aside>
-    </div>
+    </main>
   );
 }
 

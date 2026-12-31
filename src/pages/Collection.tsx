@@ -41,7 +41,7 @@ export default function Collection() {
       else p.delete(k);
       return p;
     }, { replace: true, preventScrollReset: true });
-  const q = get('q').trim().toLowerCase(), only = get('model') === '1', sort = SORTS[get('sort')] ? get('sort') : 'year', by = GROUPS[get('by')] ? get('by') : 'era';
+  const q = get('q').trim().toLowerCase(), only = get('model') === '1', drawn = get('look') === 'drawings', sort = SORTS[get('sort')] ? get('sort') : 'year', by = GROUPS[get('by')] ? get('by') : 'era';
   const picks = get('pick') ? get('pick').split(',') : [];
 
   const list = useMemo(() => {
@@ -75,13 +75,14 @@ export default function Collection() {
       <main className="page solid collection">
         <header className="wrap">
           <h1 className="title">The collection</h1>
-          <p className="lede">{VEHICLES.length} cars from 1929 to 2026. Seventeen of them can be opened in 3D; the rest are drawn to scale from their dimensions.</p>
+          <p className="lede">{VEHICLES.length} cars from 1929 to 2026. Seventeen of them can be opened in 3D.</p>
         </header>
         <div className="tools">
           <div className="wrap">
             <label className="sr" htmlFor="q">Search</label>
             <input id="q" type="search" placeholder="Search by name, code, engine or year" value={get('q')} onChange={(e) => put('q', e.target.value)} />
             <label className="check"><input type="checkbox" checked={only} onChange={(e) => put('model', e.target.checked ? '1' : '')} /><span>3D models only</span></label>
+            <label className="check"><input type="checkbox" checked={drawn} onChange={(e) => put('look', e.target.checked ? 'drawings' : '')} /><span>Side views to scale</span></label>
             <details className="more" open={innerWidth > 860 || undefined}>
               <summary><Icon n="plus" />Filter and sort</summary>
               <div>
@@ -110,7 +111,7 @@ export default function Collection() {
               {k && <h2 className="head">{k}</h2>}
               <ul className="cards">
                 {vs.map((v) => (
-                  <Card key={v.id} v={v}>
+                  <Card key={v.id} v={v} photo={!drawn}>
                     <button type="button" className="pick" aria-pressed={picks.includes(v.id)} aria-label={`Compare ${v.full}`} onClick={() => toggle(v.id)}>{picks.includes(v.id) ? 'Picked' : 'Compare'}</button>
                   </Card>
                 ))}

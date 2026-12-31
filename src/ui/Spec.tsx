@@ -46,7 +46,7 @@ export function SpecSheet({ v }: { v: Vehicle }) {
         const known = rows.filter(([, q]) => q);
         return known.length ? (
           <section key={t}>
-            <h3>{t}</h3>
+            <h2>{t}</h2>
             <dl>{known.map(([k, q]) => <div key={k}><dt>{k}</dt><dd className="num">{q}</dd></div>)}</dl>
           </section>
         ) : null;
@@ -76,7 +76,7 @@ export function PowerField({ v }: { v: Vehicle }) {
   return (
     <figure className="field">
       <figcaption>
-        <h3 className="head">Power by year, across the collection</h3>
+        <h2 className="head">Power by year, across the collection</h2>
         <p aria-live="polite"><strong className="num">{fmt(tip.ps, 'PS')}</strong> <span>{tip.full}, {tip.from}</span></p>
       </figcaption>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Scatter of ${pts.length} cars. ${v.full} made ${v.ps} PS in ${v.from}.`} onPointerMove={near} onPointerLeave={() => setOver(null)} onClick={() => over && over.id !== v.id && void travel(`/vehicle/${over.id}`)} style={{ cursor: over && over.id !== v.id ? 'pointer' : undefined }}>

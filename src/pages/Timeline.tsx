@@ -24,7 +24,10 @@ export default function Timeline() {
   const [kind, setKind] = useState<Kind | null>(null);
   const list = useMemo(() => (kind ? ALL.filter((m) => m.kind === kind) : ALL), [kind]);
   const [at, setAt] = useState(Y0);
-  const root = useRef<HTMLDivElement>(null), big = useRef<HTMLSpanElement>(null), thumb = useRef<HTMLElement>(null);
+  const root = useRef<HTMLDivElement>(null), big = useRef<HTMLSpanElement>(null), thumb = useRef<HTMLDivElement>(null);
+  // the year the arrow keys are heading for
+  const aim = useRef<number | null>(null);
+  useEffect(() => void (aim.current = null), [at]);
 
   // the large year and the ruler follow the page, year by year
   useEffect(() => {
@@ -109,16 +112,23 @@ export default function Timeline() {
             ))}
           </ol>
         </div>
-        <nav className="ruler" aria-label="Years" ref={thumb}>
-          <div onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); if (e.target === e.currentTarget) go(Math.round(Y0 + ((e.clientX - r.left) / r.width) * (Y1 - Y0))); }}>
-            {ALL.map((m) => {
-              const dim = !!kind && m.kind !== kind;
-              return <button type="button" key={m.year} style={{ left: `${((m.year - Y0) / (Y1 - Y0)) * 100}%` }} data-major={m.major} data-dim={dim} disabled={dim} aria-current={at === m.year ? 'step' : undefined} aria-label={`${m.year}, ${m.title}`} title={`${m.year}: ${m.title}`} onClick={() => go(m.year)} />;
-            })}
+        <div className="ruler" ref={thumb}>
+          <div
+            role="slider" tabIndex={0} aria-label="Year" aria-valuemin={Y0} aria-valuemax={Y1} aria-valuenow={at} aria-valuetext={`${at}, ${list.find((m) => m.year === at)?.title ?? ''}`}
+            onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); go(Math.round(Y0 + ((e.clientX - r.left) / r.width) * (Y1 - Y0))); }}
+            onKeyDown={(e) => {
+              const n = list.findIndex((m) => m.year === (aim.current ?? at)), by = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10, Home: -999, End: 999 }[e.key];
+              if (!by) return;
+              e.preventDefault();
+              aim.current = list[Math.max(0, Math.min(list.length - 1, n + by))].year;
+              go(aim.current, false);
+            }}
+          >
+            {ALL.map((m) => <b key={m.year} style={{ left: `${((m.year - Y0) / (Y1 - Y0)) * 100}%` }} data-major={m.major} data-dim={!!kind && m.kind !== kind} data-now={at === m.year} title={`${m.year}: ${m.title}`} />)}
             {[1920, 1940, 1960, 1980, 2000, 2020].map((y) => <span key={y} className="num" style={{ left: `${((y - Y0) / (Y1 - Y0)) * 100}%` }} aria-hidden="true">{y}</span>)}
             <i />
           </div>
-        </nav>
+        </div>
       </main>
       <Foot />
     </>

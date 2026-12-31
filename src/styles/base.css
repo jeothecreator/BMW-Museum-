@@ -87,6 +87,7 @@ input[type='range']::-moz-range-thumb { width: 1rem; height: 1rem; border-radius
 /* ---------- the canvas and what lies over it */
 .stage { position: fixed; inset: 0; z-index: 0; background: #e9ebed; visibility: hidden; opacity: 0; touch-action: none; }
 .stage[data-on='true'] { visibility: visible; opacity: 1; }
+.stage[data-covered='true'] { visibility: hidden; }
 .stage canvas { outline: none; }
 body[data-scrolls] .stage, body[data-scrolls] .stage canvas { touch-action: pan-y !important; }
 .page { position: relative; z-index: 1; }
