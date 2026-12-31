@@ -5,3 +5,4 @@ dist
 *.tsbuildinfo
 tools/node_modules
 __pycache__
+.netlify
