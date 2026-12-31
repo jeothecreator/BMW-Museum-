@@ -4,8 +4,8 @@ from __future__ import annotations
 import numpy as np
 
 from .geom import (
-    Curve, Mesh, Node, Part, Shape2D, as_curve, border_loops, disc, extract, field_normals, flange,
-    join, lathe, mirror_weld, project, rbox, round_poly, round_profile, smax, smin, smoothstep, split,
+    Curve, Mesh, Node, Part, Section, Shape2D, as_curve, border_loops, disc, extract, field_normals, flange,
+    join, lathe, mirror_weld, project, refine, rbox, round_poly, round_profile, smax, smin, smoothstep, split,
     sweep, torus, tube, with_normals,
 )
 
@@ -18,10 +18,10 @@ class Body:
         g = S.get
         sm = g("sm", 0.045)
         self.L = S["L"]
-        self.deck = as_curve(S["deck"], g("deck_sm", sm))
+        self.deck = as_curve(S["deck"], g("deck_sm", sm), fair=True)
         self.crown = as_curve(g("crown", 0.03), 0.08)
-        self.W = as_curve(S["W"], g("W_sm", 0.10))
-        self.sec = as_curve(S["sec"], g("sec_sm", 0.022))
+        self.W = as_curve(S["W"], g("W_sm", 0.10), fair=True)
+        self.sec = Section(S["sec"], g("sec_sm", 0.045))
         self.wedge = g("wedge", 0.0)
         self.front_z = as_curve(S["front_z"], g("front_sm", 0.018))
         self.front_y = as_curve(S["front_y"], 0.05)
@@ -35,7 +35,7 @@ class Body:
         self.r_rt = g("r_rear_top", 0.05)
         self.r_b = g("r_bottom", 0.05)
         self.flares = g("flares", [])
-        self.ridges = g("ridges", [])
+        self.ridges = [r | ({"path": as_curve(r["path"], r.get("sm", 0.12), fair=True)} if "path" in r else {}) for r in g("ridges", [])]
         self.bumpers = g("bumpers", [])
         self.deck_ridges = [
             (as_curve(r["y"], 0.08), as_curve(r["h"], 0.10), r["w"], r.get("kind", "bump")) for r in g("deck_ridges", [])
@@ -43,7 +43,7 @@ class Body:
         self.pods = [self._pod(p) for p in g("pods", [])]
         self.has_roof = "roof" in S
         if self.has_roof:
-            self.roof = Curve(S["roof"], g("roof_sm", 0.05), ext="lin")
+            self.roof = Curve(S["roof"], g("roof_sm", 0.05), ext="lin", fair=True)
             self.gw = as_curve(S["gw"], 0.10)
             self.zbelt = as_curve(S["belt"], 0.08)
             self.tumble = as_curve(g("tumble", 0.36), 0.1)
@@ -64,7 +64,7 @@ class Body:
 
     # width at a point, including flares and character lines
     def half_width(self, x, z):
-        w = self.W(x) + self.sec(z - self.wedge * x)
+        w = self.W(x) + self.sec(x, z - self.wedge * x)
         for f in self.flares:
             dx, dz = x - f["x"], z - f["z"]
             n = f.get("n", 2.0)
@@ -77,11 +77,16 @@ class Body:
             e = b.get("edge", 0.014)
             w = w + b["amp"] * smoothstep((z - b["z0"]) / e + 0.5) * smoothstep((b["z1"] - z) / e + 0.5) * smoothstep((x - b["x0"]) / 0.03 + 0.5) * smoothstep((b["x1"] - x) / 0.03 + 0.5)
         for r in self.ridges:
-            zc = r["z"] + r.get("slope", 0.0) * (x - r["x0"]) + r.get("bow", 0.0) * (x - r["x0"]) * (r["x1"] - x)
+            zc = r["path"](x) if "path" in r else r["z"] + r.get("slope", 0.0) * (x - r["x0"]) + r.get("bow", 0.0) * (x - r["x0"]) * (r["x1"] - x)
             fade = r.get("fade", 0.25)
             env = smoothstep((x - r["x0"]) / fade) * smoothstep((r["x1"] - x) / fade)
             if r["kind"] == "ledge":  # surface steps inwards above the line
                 w = w - env * r["d"] * smoothstep((z - zc) / r["w"] + 0.5)
+            elif r["kind"] == "fold":  # the surface changes direction along the line
+                t = z - zc
+                q = np.logaddexp(0, t / r["w"]) * r["w"], np.logaddexp(0, -t / r["w"]) * r["w"]
+                hi, lo = r.get("reach", (0.30, 0.30))
+                w = w - env * (r.get("up", 0.0) * np.minimum(q[0], hi) + r.get("down", 0.0) * smax(np.minimum(q[1], lo), 0 * t, 0.02))
             elif r["kind"] == "crease":  # sharp peak, falls away either side
                 t = (z - zc) / r["w"]
                 w = w + env * r["d"] * np.exp(-np.abs(np.sqrt(t * t + 0.02) - 0.14) * 1.6)
@@ -119,7 +124,7 @@ class Body:
     def side_gh(self, P):
         x, y, z = P[:, 0], np.abs(P[:, 1]), P[:, 2]
         k = self.tumble(x)
-        dz = np.maximum(z - self.zbelt(x), -0.2)
+        dz = np.maximum(z - self.zbelt(x), -self.S.get("gh_low", 0.2))
         w = self.gw(x) - k * dz - self.tcurve * np.maximum(dz, 0) ** 2
         return (y - w) / np.sqrt(1 + k * k)
 
@@ -139,7 +144,7 @@ class Body:
         y = np.abs(P[:, 1])
         v = np.full(len(P), -1.0)
         for a in self.S["arches"]:
-            r = min(a["rx"], a["rz"]) + grow
+            r = a.get("liner", min(a["rx"], a["rz"])) + grow
             v = np.maximum(v, np.minimum(r - np.hypot(P[:, 0] - a["x"], np.maximum(P[:, 2] - a["z"], 0)), y - a.get("ymin", 0.42)))
         return v
 
@@ -208,7 +213,7 @@ class Body:
 class Car:
     """Builds every part of one vehicle."""
 
-    STEP = 0.018
+    STEP = 0.016
 
     def __init__(self, S, step=None):
         self.S, self.B = S, Body(S)
@@ -408,6 +413,19 @@ class Car:
             P = np.vstack([P[::-1] * [1, -1, 1], P[1:]])
             N = np.vstack([N[::-1] * [1, -1, 1], N[1:]])
             both = False
+        if view == "side" and node == "body" and both and not closed and getattr(self, "fields", None):
+            own = np.full(len(P), -1)
+            for i, d in enumerate(self.S.get("doors", [])):
+                f = self.fields[d["name"]](P)
+                own[f < -0.003] = i
+                own[np.abs(f) <= 0.003] = -2
+            brk = np.r_[0, np.where(np.diff(own))[0] + 1, len(P)]
+            if len(brk) > 2:
+                for a, b in zip(brk[:-1], brk[1:]):
+                    if own[a] != -2 and b - a > 2:
+                        n2 = "body" if own[a] == -1 else "door_" + self.S["doors"][own[a]]["name"] + "{s}"
+                        self.both(n2, mat, sweep(P[a:b], N[a:b], False, round_profile(w, h, 3, base), smooth=smooth))
+                return
         m = sweep(P, N, closed, round_profile(w, h, 3, base), smooth=smooth)
         if both and view != "none":
             self.both(node, mat, m)
@@ -460,7 +478,7 @@ class Car:
         S, B = self.S, self.B
         lo = (self.xmin - 0.06, 0, B.bottom.v.min() - 0.05)
         hi = (self.xmax + 0.08, max(p[1] for p in S["W"]) + 0.16, self.zmax + 0.08)
-        M = extract(B, lo, hi, self.step)
+        M = refine(extract(B, lo, hi, self.step), B)
         self.half = M
 
         # underside
@@ -472,7 +490,9 @@ class Car:
         self.add("body", "underbody", mirror_weld(under))
         _, M = split(M, arch(M.V), B)
         lip = lambda P: np.abs(arch(P)).mean() < 0.01
-        self.both("body", S.get("arch_mat", "paint"), flange(M, 0.028, 0.003, skip_seam=True, select=lip))
+        roll = flange(M, 0.022, 0.003, skip_seam=True, select=lip)
+        _, roll = split(roll, roll.V[:, 2] - (zb(roll.V[:, 0]) + 0.045))
+        self.both("body", S.get("arch_mat", "paint"), roll)
 
         if B.open:
             f = self.cockpit_field()
@@ -539,8 +559,11 @@ class Car:
             R, y, wd = w["r" + ax], w["y" + ax], w["w" + ax]
             rim = w.get("rim" + ax, w.get("rim"))
             ty = parts.tyre(R, rim, wd)
-            br = parts.brake(rim, wd)
-            cal = parts.caliper(rim)
+            drums = w.get("brakes") == "drum"
+            br = [] if drums else parts.brake(rim, wd)
+            cal = parts.drum(rim, wd) if drums else parts.caliper(rim)
+            # solid wheels hide the brake: it sits further inboard
+            dy = -wd * 0.30 if w["style"] in ("steel", "knockoff", "campagnolo") else wd * 0.0
             for s, sg in (("R", 1), ("L", -1)):
                 c = (x, sg * y, R)
                 self.node(f"hub_{ax}{s}", "car", c, kind="hub", side=s, axle=ax)
@@ -549,8 +572,8 @@ class Car:
                 at = lambda m: flip(m).moved(c)
                 self.add(f"wheel_{ax}{s}", "tyre", at(ty))
                 for mat, m in br:
-                    self.add(f"wheel_{ax}{s}", mat, at(m.moved((0, wd * 0.02, 0))))
-                self.add(f"hub_{ax}{s}", "caliper", at(cal.rotated((0, 1, 0), np.pi if ax == "F" else 0.0).moved((0, wd * 0.02, 0))))
+                    self.add(f"wheel_{ax}{s}", mat, at(m.moved((0, dy, 0))))
+                self.add(f"hub_{ax}{s}", "caliper", at(cal.rotated((0, 1, 0), 0.0 if drums or ax == "R" else np.pi).moved((0, dy, 0))))
 
     def preview_props(self, bl):
         """Fit rims, seats and steering wheel for Blender renders."""
@@ -655,6 +678,14 @@ class Car:
             else:
                 for idx, closed in border_loops(whole, 0.2):
                     emit("rubber", sweep(whole.V[idx], whole.N[idx], closed, round_profile(0.012, 0.005, 2, -0.002), step=0.020, smooth=0.7))
+        if "sill" in S:  # dark lower edge, given as a height along the car
+            for q in S["sill"] if isinstance(S["sill"], list) else [S["sill"]]:
+                zc = as_curve(q["z"], q.get("sm", 0.03))
+                a, M = split(M, M.V[:, 2] - zc(M.V[:, 0]), B)
+                put(q.get("mat", "cladding"), a)
+        if "arch_trim" in S:
+            a, M = split(M, self.arch_field()(M.V) - S["arch_trim"].get("w", 0.05), B)
+            put(S["arch_trim"].get("mat", "cladding"), a)
         if "cladding" in S:
             for c in S["cladding"]:
                 a, M = split(M, c["f"](self)(M.V), B)

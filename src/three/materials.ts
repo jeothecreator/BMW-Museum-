@@ -135,9 +135,12 @@ export function applyPaint(m: CarMaterial, hex: string, finish: Finish) {
   m.roughness = { solid: 0.55, metallic: 0.36, pearl: 0.42, matte: 0.62, frozen: 0.44 }[finish];
   m.clearcoat = finish === 'matte' ? 0.35 : 1;
   m.clearcoatRoughness = { solid: 0.025, metallic: 0.025, pearl: 0.025, matte: 0.5, frozen: 0.42 }[finish];
+  // under the lacquer the colour coat has no shine of its own; a second white reflection would bleach it
+  m.specularIntensity = finish === 'solid' ? 0 : finish === 'pearl' ? 0.35 : 1;
   m.u.uFlake.value = { solid: 0, metallic: 0.22, pearl: 0.12, matte: 0, frozen: 0.16 }[finish];
   const hsl = { h: 0, s: 0, l: 0 };
   col.getHSL(hsl);
+  if (!metal) m.color.multiplyScalar(1 - 0.22 * hsl.s);
   // metallic lacquers fall darker and richer at grazing angles; pearls lift slightly
   (m.u.uFlop.value as Color).setHSL(hsl.h + (finish === 'pearl' ? 0.03 : 0.008), Math.min(1, hsl.s * 1.1), finish === 'pearl' ? Math.min(1, hsl.l * 1.25 + 0.04) : hsl.l * 0.42);
   m.u.uFlopAmt.value = metal ? 0.85 : finish === 'pearl' ? 0.5 : 0;

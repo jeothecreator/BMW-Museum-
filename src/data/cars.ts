@@ -158,7 +158,7 @@ export const CARS: CarModel[] = [
   {
     id: 'e46-m3-csl', vehicle: 'e46-m3-csl', name: 'BMW M3 CSL', short: 'M3 CSL', year: '2003', plate: 'M CS 46', line: '110 kilograms fewer than an M3.', ...MCAR, rims: ['csl', 'm_double', 'm_parallel', 'bbs', 'm_v'], seats: ['bucket', 'sport'],
     paints: [P.silvergrey, P.sapphire],
-    stock: cfg({ paint: P.silvergrey, rim: 'csl', rimFinish: 'silver', seat: 'bucket', leather: 'alcantara', leatherColor: '#1B1C1E', leatherColor2: '#1B1C1E', roof: 'carbon', brightwork: 'black', trim: 'carbon', diffuser: true, splitter: true }),
+    stock: cfg({ paint: P.silvergrey, rim: 'csl', rimFinish: 'silver', seat: 'bucket', leather: 'alcantara', leatherColor: '#1B1C1E', leatherColor2: '#1B1C1E', roof: 'carbon', trim: 'carbon', diffuser: true, splitter: true }),
     hotspots: [
       { at: 'roof', title: 'Carbon where it counts', text: 'The CFRP roof saves six kilograms at the highest point of the car. The CSL weighed 1,385 kg.' },
       { at: 'engine', title: 'A carbon airbox you can hear', text: 'Bigger intakes, sharper cams and a carbon-fibre air collector lifted the S54 to 360 PS at 7,900 rpm.' },

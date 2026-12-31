@@ -16,6 +16,24 @@ SEE_THROUGH = {"glass", "glass_in", "glass_dark", "lens_clear", "lens_red", "len
 NO_AO = SEE_THROUGH | {"chrome", "gauge_tick", "needle", "ambient", "screen", "screen_wide", "void", "light_head", "light_drl", "light_tail", "light_brake", "light_ind", "light_rev", "light_fog"}
 
 
+# lacquer shows every blotch: thin trim casts no baked shadow on it, and the shade is evened out
+PAINT = ("paint", "carbon", "gloss_black", "cladding", "i_")
+THIN = ("chrome", "satin", "trim_black", "badge", "plate", "m_", "light_", "i_", "grille")
+
+
+def even(m, a, n=14):
+    """Average a value over the neighbours of each corner, n times."""
+    from scipy.sparse import coo_matrix
+
+    e = np.vstack([m.F[:, [0, 1]], m.F[:, [1, 2]], m.F[:, [2, 0]]])
+    k = len(m.V)
+    A = coo_matrix((np.ones(2 * len(e)), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(k, k)).tocsr()
+    d = np.maximum(np.asarray(A.sum(1)).ravel(), 1)
+    for _ in range(n):
+        a = 0.35 * a + 0.65 * (A @ a) / d
+    return a
+
+
 def gl(V):
     return np.stack([-V[:, 1], V[:, 2], -V[:, 0]], 1)
 
@@ -166,14 +184,17 @@ def export_car(name, out):
         for sg in (-1, 1):
             solid.append(parts.disc((x, sg * wh["y" + ax], wh["r" + ax]), (0, sg, 0), wh.get("rim" + ax, wh.get("rim")), 24))
     occ = Occluder(solid + props(car))
-    seat_free = Occluder(solid + props(car), True)
+    bare = Occluder([p.mesh for p in car.parts if p.mat not in SEE_THROUGH and not p.mat.startswith(THIN) and car.nodes[p.node].extras.get("kind") != "option"] + solid[-4:] + props(car))
     cols = []
     for p in car.parts:
         if p.mat in NO_AO:
             cols.append(np.ones(len(p.mesh.V)))
             continue
         k = car.nodes[p.node].extras.get("kind")
-        a = seat_free.ao(p.mesh.V, p.mesh.N, 28, 0.55)
+        lac = p.mat.startswith(PAINT)
+        a = (bare if lac else occ).ao(p.mesh.V, p.mesh.N, 40 if lac else 28, 0.55)
+        if lac:
+            a = even(p.mesh, a)
         lo = 0.30 if k in ("door", "hood", "trunk") else 0.12
         cols.append(lo + (1 - lo) * np.clip(a, 0, 1) ** 1.15)
     b = join([p.mesh for p in car.parts if p.node.startswith(("body", "door", "hood", "trunk", "front"))]).V

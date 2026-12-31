@@ -2,11 +2,11 @@
 // Welds, simplifies (keeping normals and baked occlusion), quantises and meshopt-compresses.
 import { NodeIO, Primitive } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { weld, dedup, prune, reorder, quantize } from '@gltf-transform/functions';
+import { weld, dedup, prune, reorder, quantize, cloneDocument } from '@gltf-transform/functions';
 import { EXTMeshoptCompression } from '@gltf-transform/extensions';
 import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
 import { basename, join } from 'node:path';
-import { statSync } from 'node:fs';
+import { mkdirSync, statSync } from 'node:fs';
 
 await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
 MeshoptSimplifier.useExperimentalFeatures = true;
@@ -15,7 +15,7 @@ const out = args.find((a) => a.startsWith('--out='))?.slice(6) ?? '.';
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 
 // error budget in metres, by finish: what reflects needs the most care
-const BUDGET = { paint: 0.00025, paint_roof: 0.00025, glass: 0.0003, chrome: 0.0007, rim: 0.0035, rubber: 0.0012, void: 0.006, underbody: 0.005, carpet: 0.004, headliner: 0.003, trim_black: 0.0012, tyre: 0.0012, leather: 0.0012, leather2: 0.0012, dash: 0.0012, engine: 0.0015, metal_dark: 0.0018 };
+const BUDGET = { paint: 0.00025, paint_roof: 0.00025, glass: 0.0003, chrome: 0.0007, rim: 0.0011, rubber: 0.0012, void: 0.006, underbody: 0.005, carpet: 0.004, headliner: 0.003, trim_black: 0.0012, tyre: 0.0012, leather: 0.0012, leather2: 0.0012, dash: 0.0012, engine: 0.0015, metal_dark: 0.0018 };
 
 for (const file of args.filter((a) => !a.startsWith('--'))) {
   const doc = await io.read(file);
@@ -34,21 +34,30 @@ for (const file of args.filter((a) => !a.startsWith('--'))) {
       }
       const mat = prim.getMaterial().getName();
       const err = (BUDGET[mat] ?? 0.0010) * (lib === 'rims' && mat !== 'rim' ? 3 : 1);
-      const w = 0.12; // weight of the normals: reflections show the smallest kink
-      const [S] = MeshoptSimplifier.simplifyWithAttributes(I, new Float32Array(pos.getArray()), 3, A, 4, [w, w, w, 0.012], null, 0, err, ['ErrorAbsolute']);
+      const shade = /^(paint|gloss_black|carbon|cladding)/.test(mat) ? 0.03 : 0.012;
+      const w = /^(paint|chrome)/.test(mat) ? 0.17 : 0.12; // weight of the normals: reflections show the smallest kink
+      const [S] = MeshoptSimplifier.simplifyWithAttributes(I, new Float32Array(pos.getArray()), 3, A, 4, [w, w, w, shade], null, 0, err, ['ErrorAbsolute']);
       before += I.length / 3; after += S.length / 3;
       idx.setArray(n > 65535 ? new Uint32Array(S) : new Uint16Array(S));
     }
   }
-  // hinge nodes keep their own transform; quantisation offsets go on an inner node
-  for (const node of doc.getRoot().listNodes()) {
-    const mesh = node.getMesh();
-    if (!mesh) continue;
-    node.setMesh(null).addChild(doc.createNode(`${node.getName()}__mesh`).setMesh(mesh));
+  // wheels are fetched one design at a time
+  const parts = lib === 'rims' ? doc.getRoot().listScenes()[0].listChildren().map((n) => n.getName()) : [null];
+  for (const part of parts) {
+    const d = part ? cloneDocument(doc) : doc;
+    if (part) for (const n of d.getRoot().listScenes()[0].listChildren()) if (n.getName() !== part) { n.listChildren().forEach((c) => c.dispose()); n.dispose(); }
+    // hinge nodes keep their own transform; quantisation offsets go on an inner node
+    for (const node of d.getRoot().listNodes()) {
+      const mesh = node.getMesh();
+      if (!mesh) continue;
+      node.setMesh(null).addChild(d.createNode(`${node.getName()}__mesh`).setMesh(mesh));
+    }
+    await d.transform(prune({ keepAttributes: true, keepLeaves: true, keepExtras: true }), dedup({ keepUniqueNames: true }), reorder({ encoder: MeshoptEncoder, target: 'size' }), quantize({ quantizePosition: 14, quantizeNormal: 11, quantizeColor: 8, quantizeTexcoord: 16 }));
+    d.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
+    if (part) mkdirSync(join(out, 'rims'), { recursive: true });
+    const dst = part ? join(out, 'rims', `${part}.glb`) : join(out, basename(file).replace('.raw', ''));
+    await io.write(dst, d);
+    console.log(`${basename(dst)}  ${(statSync(dst).size / 1024).toFixed(0)} KB`);
   }
-  await doc.transform(prune({ keepAttributes: true, keepLeaves: true, keepExtras: true }), dedup({ keepUniqueNames: true }), reorder({ encoder: MeshoptEncoder, target: 'size' }), quantize({ quantizePosition: 14, quantizeNormal: 11, quantizeColor: 8, quantizeTexcoord: 16 }));
-  doc.createExtension(EXTMeshoptCompression).setRequired(true).setEncoderOptions({ method: EXTMeshoptCompression.EncoderMethod.QUANTIZE });
-  const dst = join(out, basename(file).replace('.raw', ''));
-  await io.write(dst, doc);
-  console.log(`${basename(dst)}  ${Math.round(before / 1000)}k -> ${Math.round(after / 1000)}k tris  ${(statSync(dst).size / 1024).toFixed(0)} KB`);
+  console.log(`${basename(file)}  ${Math.round(before / 1000)}k -> ${Math.round(after / 1000)}k tris`);
 }

@@ -116,7 +116,7 @@ class World {
     try {
       const [asset, day, night] = await Promise.all([tick(loadHall(spec.room)), tick(loadPano(`/halls/${spec.room}.day.env.webp`)), tick(loadPano(`/halls/${spec.room}.night.env.webp`))]);
       if (token !== this.token) return;
-      const lead = first ? await tick(CarRig.create(first.id, carById(first.id)?.short ?? '')) : null;
+      const lead = first ? await tick(this.rig(first)) : null;
       await this.canvas();
       if (token !== this.token) return void lead?.dispose();
       const scene = this.scene!, gl = this.gl!;
@@ -138,7 +138,7 @@ class World {
       // the other cars of the hall arrive while the visitor looks at the first
       for (const [i, c] of spec.cars.entries()) {
         if (c === first) continue;
-        const rig = await CarRig.create(c.id, carById(c.id)?.short ?? '');
+        const rig = await this.rig(c);
         if (token !== this.token) return void rig.dispose();
         this.place(rig, spec, i);
         await new Promise((r) => setTimeout(r, 60));
@@ -150,11 +150,19 @@ class World {
     }
   }
 
+  /** The configuration a car of the scene wears. */
+  private look(c: SceneSpec['cars'][number]) {
+    return c.custom ? useStage.getState().config(c.id) : { ...stockConfig(c.id), ...c.config };
+  }
+  private rig(c: SceneSpec['cars'][number]) {
+    return CarRig.create(c.id, carById(c.id)?.short ?? '', this.look(c).rim);
+  }
+
   private place(rig: CarRig, spec: SceneSpec, i: number) {
     const c = spec.cars[i], pf = this.asset!.info.platforms[i];
     rig.root.position.set(pf.x, pf.h, -pf.y);
     rig.root.rotation.y = pf.turn;
-    rig.apply(c.custom ? useStage.getState().config(c.id) : { ...stockConfig(c.id), ...c.config }, false);
+    rig.apply(this.look(c), false);
     this.scene!.add(rig.root);
     const beams = new Beams(rig);
     setLayer(rig.body, true);

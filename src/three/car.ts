@@ -2,7 +2,7 @@ import { LIGHTS_OFF, type LightState } from '../data/types';
 import { Color, Group, Matrix4, Mesh, MeshBasicMaterial, Object3D, PlaneGeometry, Quaternion, Vector3, type Material, type MeshStandardMaterial } from 'three';
 import gsap from 'gsap';
 import type { CarConfig } from '../data/types';
-import { loadCar, loadLibrary, type CarAsset } from './assets';
+import { loadCar, loadLibrary, loadRim, type CarAsset } from './assets';
 import { applyPaint, baseMaterial, carbon, leatherMaterial, LIGHTS, newPaint, rimMaterial, trimMaterial, type CarMaterial } from './materials';
 import { infotainment, panoramic, plate } from './screens';
 
@@ -40,7 +40,7 @@ export class CarRig {
   shadowMat: MeshBasicMaterial;
   spin = { v: 0 };
 
-  private constructor(asset: CarAsset, private lib: { rims: Record<string, Object3D>; seats: Record<string, Object3D>; steering: Record<string, Object3D> }, public title: string) {
+  private constructor(asset: CarAsset, private lib: { rims: Record<string, Object3D | undefined>; seats: Record<string, Object3D>; steering: Record<string, Object3D> }, public title: string) {
     this.info = asset.info;
     this.body = asset.scene.clone(true);
     this.root.add(this.body);
@@ -72,9 +72,9 @@ export class CarRig {
     for (const c of this.root.children) c.position.z += this.info.wheelbase / 2;
   }
 
-  static async create(id: string, title: string) {
-    const [asset, rims, seats, steering] = await Promise.all([loadCar(id), loadLibrary('rims'), loadLibrary('seats'), loadLibrary('steering')]);
-    return new CarRig(asset, { rims, seats, steering }, title);
+  static async create(id: string, title: string, rim: string) {
+    const [asset, wheel, seats, steering] = await Promise.all([loadCar(id), loadRim(rim), loadLibrary('seats'), loadLibrary('steering')]);
+    return new CarRig(asset, { rims: { [rim]: wheel }, seats, steering }, title);
   }
 
   /** Swap the exporter's placeholder materials for the real ones, one instance per name. */
@@ -133,6 +133,20 @@ export class CarRig {
     old?.dispose();
   }
 
+  private fitRims(style: string, animate: boolean) {
+    for (const r of this.rims) {
+      const e = ex(r.anchor);
+      if (r.holder) r.anchor.remove(r.holder);
+      const h = new Group();
+      h.add(this.lib.rims[style]!.clone(true));
+      h.scale.set((e.side === 'R' ? 1 : -1) * e.width!, e.rim!, e.rim!);
+      r.anchor.add(h);
+      r.holder = h;
+      this.dress(h);
+      if (animate) gsap.from(h.scale, { x: h.scale.x * 0.2, y: 0.01, z: 0.01, duration: 0.6, ease: 'power3.out' });
+    }
+  }
+
   /* ---------------------------------------------------------------- configuration */
   apply(c: CarConfig, animate = true) {
     const dur = animate ? 0.7 : 0;
@@ -154,19 +168,12 @@ export class CarRig {
 
     if (this.key.rim !== c.rim) {
       this.key.rim = c.rim;
-      for (const r of this.rims) {
-        const e = ex(r.anchor);
-        if (r.holder) r.anchor.remove(r.holder);
-        const src = this.lib.rims[c.rim];
-        const h = new Group();
-        const m = src.clone(true);
-        h.add(m);
-        h.scale.set((e.side === 'R' ? 1 : -1) * e.width!, e.rim!, e.rim!);
-        r.anchor.add(h);
-        r.holder = h;
-        this.dress(h);
-        if (animate) gsap.from(h.scale, { x: h.scale.x * 0.2, y: 0.01, z: 0.01, duration: 0.6, ease: 'power3.out' });
-      }
+      if (this.lib.rims[c.rim]) this.fitRims(c.rim, animate);
+      else
+        void loadRim(c.rim).then((o) => {
+          this.lib.rims[c.rim] = o;
+          if (this.key.rim === c.rim) this.fitRims(c.rim, animate);
+        });
     }
     if (this.key.rimFinish !== c.rimFinish) {
       this.key.rimFinish = c.rimFinish;

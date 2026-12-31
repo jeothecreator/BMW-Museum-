@@ -4,7 +4,7 @@ from __future__ import annotations
 import numpy as np
 
 from .geom import (
-    Mesh, disc, extract, extrude, grid, join, lathe, mirror_weld, rbox, rot, smin, smoothstep, split,
+    Mesh, disc, extract, extrude, grid, join, lathe, mirror_weld, rbox, rot, smax, smin, smoothstep, split,
     border_loops, round_profile, sweep, torus, tube, with_normals,
 )
 
@@ -13,67 +13,11 @@ TAU = 2 * np.pi
 
 # ================================================================ wheels
 # Rims are normalised: radius 1, width 1, axle on y, face towards +y.
-def _spoke(r, ang, w, y, t, edge=0.35, k=5):
-    """Loft a spoke. All arguments are arrays along its length; `t` is depth behind the face."""
-    r, ang, w, y, t = (np.broadcast_to(np.asarray(q, float), (len(r),)) for q in (r, ang, w, y, t))
-    prof = []
-    for a in np.linspace(0, np.pi, k * 2):  # rounded face, open back
-        c, s = np.cos(a), np.sin(a)
-        prof.append((np.sign(c) * abs(c) ** edge, abs(s) ** edge))
-    prof += [(-0.82, -1.0), (0.82, -1.0)]
-    P0 = np.stack([r * np.cos(ang), y, r * np.sin(ang)], 1)
-    side = np.stack([-np.sin(ang), 0 * r, np.cos(ang)], 1)
-    T = np.gradient(P0, axis=0)
-    T /= np.linalg.norm(T, axis=1, keepdims=True)
-    side = side - T * (side * T).sum(1, keepdims=True)
-    side /= np.linalg.norm(side, axis=1, keepdims=True)
-    up = np.cross(T, side)
-    up *= np.sign(up[:, 1:2] + 1e-9)
-    rows = []
-    for u, v in prof:
-        h = np.where(v >= 0, (v - 1) * t * 0.35, -t)
-        rows.append(P0 + side * (u * w / 2)[:, None] + up * h[:, None])
-    V = np.stack(rows)  # profile x length
-    m, n = V.shape[:2]
-    F = []
-    i = np.arange(n - 1)
-    for a in range(m):
-        b = (a + 1) % m
-        F += [np.stack([a * n + i, a * n + i + 1, b * n + i + 1], 1), np.stack([a * n + i, b * n + i + 1, b * n + i], 1)]
-    V, F = V.reshape(-1, 3), np.vstack(F)
-    cen = np.tile(P0 - up * (t / 2)[:, None], (m, 1))
-    fn = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
-    if (fn * (V - cen)[F].mean(1)).sum() < 0:
-        F = F[:, ::-1]
-    return with_normals(Mesh(V, F), 50)
-
-
 def _ring(m, n, off=0.0):
     return join([m.rotated((0, 1, 0), TAU * i / n + off) for i in range(n)])
 
 
-BARREL = [(0.50, 0.985), (0.505, 1.0), (0.485, 1.012), (0.46, 0.99), (0.445, 0.955), (0.36, 0.925), (0.10, 0.885), (-0.34, 0.90), (-0.44, 0.955), (-0.48, 1.01), (-0.50, 1.0), (-0.47, 0.94), (-0.36, 0.875), (0.10, 0.855), (0.38, 0.90), (0.47, 0.945)]
-
-
-def _barrel(mat="rim", lip=None):
-    prof = np.array(BARREL + BARREL[:1])
-    out = [(mat, lathe(prof, 72, "y", 40))]
-    if lip:
-        out.append((lip, lathe([(0.508, 0.90), (0.515, 0.94), (0.515, 0.99), (0.50, 1.006), (0.47, 0.97), (0.44, 0.90)], 72, "y", 40)))
-    return out
-
-
-def _hub(y=0.34, r=0.17, mat="rim", cap=True, bolts=5, br=0.105, bolt_mat="metal_dark"):
-    out = [(mat, lathe([(-0.10, 0.0), (-0.10, r * 1.05), (y - 0.08, r * 1.05), (y - 0.01, r * 0.97), (y, r * 0.86), (y, 0.0)], 40, "y", 32))]
-    if cap:
-        c = (0, y + 0.004, 0)
-        out.append(("trim_black", disc(c, (0, 1, 0), 0.082, 28)))
-        out.append(("chrome", torus(c, (0, 1, 0), 0.082, 0.006, 28, 6)))
-        out += [(m, q.moved((0, y + 0.010, 0))) for m, q in roundel_flat(0.056)]
-    if bolts:
-        b = lathe([(0, 0.0), (0, 0.021), (0.022, 0.019), (0.022, 0.0)], 6, "y", 20)
-        out.append((bolt_mat, _ring(b.moved((br * 1.22, y - 0.006, 0)), bolts, 0.3)))
-    return out
+BARREL = [(0.500, 0.970), (0.508, 0.985), (0.505, 1.003), (0.485, 1.012), (0.460, 0.990), (0.445, 0.965), (0.36, 0.935), (0.10, 0.895), (-0.34, 0.905), (-0.44, 0.955), (-0.48, 1.01), (-0.50, 1.0), (-0.47, 0.94), (-0.36, 0.875), (0.10, 0.860), (0.34, 0.880), (0.44, 0.925)]
 
 
 def roundel_flat(r):
@@ -87,100 +31,208 @@ def roundel_flat(r):
     return out
 
 
-def rim(style):
-    L = lambda *a: np.linspace(*a)
-    s = L(0, 1, 14)
-    r = 0.13 + s * 0.80
-    dish = lambda hub, lip, p=1.6: hub + (lip - hub) * s**p
-    if style == "bbs":  # lattice wheel, polished lip
-        out = _barrel("rim", "chrome") + _hub(0.30, 0.20, bolts=5)
-        sp = [_spoke(r, sg * 0.24 * s, 0.070 - 0.012 * s, dish(0.30, 0.36, 1.2), 0.11) for sg in (-1, 1)]
-        out.append(("rim", join([_ring(sp[0], 14), _ring(sp[1], 14)])))
-        studs = lathe([(0, 0), (0, 0.011), (0.016, 0.009), (0.016, 0)], 8, "y", 30)
-        out.append(("chrome", _ring(studs.moved((0.925, 0.372, 0)), 32)))
-        return out
-    if style == "m_double":  # five split spokes
-        out = _barrel() + _hub(0.33, 0.17)
-        sp = [_spoke(r, sg * (0.060 + 0.115 * s), 0.115 - 0.035 * s, dish(0.33, 0.43, 1.5), 0.17) for sg in (-1, 1)]
-        out.append(("rim", join([_ring(q, 5) for q in sp])))
-        return out
-    if style == "m_parallel":  # ten straight spokes in pairs
-        out = _barrel() + _hub(0.30, 0.18)
-        sp = [_spoke(r, sg * np.arcsin(np.minimum(0.060 / r, 0.9)), 0.078 - 0.006 * s, dish(0.31, 0.42, 1.3), 0.15) for sg in (-1, 1)]
-        out.append(("rim", join([_ring(q, 5) for q in sp])))
-        return out
-    if style == "csl":  # ten slender forked spokes
-        out = _barrel() + _hub(0.27, 0.18)
-        a = _spoke(r[:8], 0 * s[:8], 0.080 - 0.02 * s[:8], dish(0.27, 0.42, 1.3)[:8], 0.13)
-        rr = r[7:]
-        t = L(0, 1, len(rr))
-        f = [_spoke(rr, sg * 0.095 * t, 0.055 - 0.012 * t, dish(0.27, 0.42, 1.3)[7:], 0.12) for sg in (-1, 1)]
-        out.append(("rim", _ring(join([a] + f), 10)))
-        return out
-    if style == "m_v":  # forged double-spoke, two tone
-        out = _barrel("rim") + _hub(0.26, 0.17)
-        sp = [_spoke(r, sg * (0.03 + 0.20 * s**1.15), 0.098 - 0.040 * s, dish(0.27, 0.45, 1.25), 0.16, 0.25) for sg in (-1, 1)]
-        out.append(("rim", join([_ring(q, 5) for q in sp])))
-        out.append(("rim", _ring(_spoke(r, 0 * s, 0.045 - 0.008 * s, dish(0.24, 0.40, 1.3), 0.12, 0.25), 5, np.pi / 5)))
-        return out
-    if style == "star":  # five broad spokes
-        out = _barrel() + _hub(0.32, 0.19)
-        out.append(("rim", _ring(_spoke(r, 0 * s, 0.25 - 0.06 * s + 0.10 * s**4, dish(0.33, 0.43, 1.4), 0.18, 0.4), 5)))
-        return out
-    if style == "turbine":  # twenty fine spokes
-        out = _barrel() + _hub(0.35, 0.20)
-        out.append(("rim", _ring(_spoke(r, 0 * s, 0.052 - 0.006 * s, dish(0.35, 0.44, 1.2), 0.14), 20)))
-        return out
-    if style == "aero":  # closed blades for low drag
-        out = _barrel("rim") + _hub(0.40, 0.17, bolts=0)
-        out.append(("rim", _ring(_spoke(r, 0.55 * s**1.3, 0.13 + 0.10 * s, dish(0.41, 0.45, 1), 0.07, 0.25), 5)))
-        out.append(("gloss_black", _ring(_spoke(r, 0.55 * s**1.3 + 0.12, 0.10 + 0.25 * s, dish(0.36, 0.40, 1), 0.05, 0.25), 5, np.pi / 5)))
-        return out
-    if style == "blade":  # directional aero wheel for the i cars
-        out = _barrel("rim") + _hub(0.36, 0.16, bolts=0)
-        out.append(("rim", _ring(_spoke(r, 0.35 * s, 0.075 + 0.055 * s, dish(0.37, 0.45, 1.1), 0.10, 0.25), 10)))
-        out.append(("gloss_black", lathe([(0.24, 0.15), (0.27, 0.5), (0.32, 0.92), (0.30, 0.92), (0.22, 0.5), (0.20, 0.15)], 60, "y", 40)))
-        return out
-    if style == "steel":  # painted steel disc with chrome cap
-        out = _barrel("rim")
-        out.append(("rim", lathe([(0.10, 0.0), (0.12, 0.30), (0.26, 0.42), (0.30, 0.52), (0.20, 0.72), (0.16, 0.90), (0.10, 0.90), (0.14, 0.72), (0.24, 0.52), (0.06, 0.30), (0.04, 0.0)], 64, "y", 45)))
-        out.append(("chrome", lathe([(0.22, 0.47), (0.28, 0.45), (0.36, 0.38), (0.40, 0.24), (0.42, 0.10), (0.425, 0.0)], 56, "y", 60)))
-        out += [(m, q.moved((0, 0.43, 0))) for m, q in roundel_flat(0.10)]
-        slot = rbox((0.13, 0.02, 0.055), 0.009).moved((0.72, 0.195, 0))
-        out.append(("trim_black", _ring(slot, 14)))
-        return out
-    if style == "campagnolo":  # cast disc with a ring of openings
-        out = _barrel("rim")
-        out.append(("rim", lathe([(0.24, 0.0), (0.24, 0.34), (0.32, 0.46), (0.36, 0.66), (0.40, 0.90), (0.30, 0.90), (0.27, 0.66), (0.20, 0.46), (0.12, 0.34), (0.10, 0.0)], 64, "y", 45)))
-        a = np.linspace(-0.30, 0.30, 12)
-        sec = np.vstack([np.stack([0.86 * np.cos(a), 0.86 * np.sin(a)], 1), np.stack([0.50 * np.cos(a[::-1] * 0.8), 0.50 * np.sin(a[::-1] * 0.8)], 1)])
-        from .geom import round_poly
+def _cast(field, n=1, step=0.0105, y0=-0.30, y1=0.56, barrel=BARREL, blend=0.030):
+    """A cast or forged wheel: spokes, hub and barrel flow into each other with fillets.
 
-        slot = extrude(round_poly(sec, 0.05, 4), 0.012, "y", 0.0).rotated((0, 0, 1), 0.155).moved((0, 0.268, 0))
-        out.append(("void", _ring(slot, 5)))
-        ridge = _spoke(L(0.30, 0.92, 10), np.zeros(10), 0.12, 0.30 + 0.13 * L(0, 1, 10), 0.09)
-        out.append(("rim", _ring(ridge, 5, np.pi / 5)))
-        return out + _hub(0.30, 0.16)
-    if style == "knockoff":  # centre-lock disc wheel, pre-war and fifties
-        out = _barrel("rim")
-        out.append(("rim", lathe([(0.20, 0.0), (0.22, 0.30), (0.30, 0.55), (0.22, 0.75), (0.18, 0.90), (0.12, 0.90), (0.16, 0.75), (0.24, 0.55), (0.14, 0.30), (0.12, 0.0)], 64, "y", 45)))
-        hole = lathe([(0, 0), (0, 0.05), (0.012, 0.05), (0.012, 0)], 16, "y", 30).rotated((0, 0, 1), 0.35).moved((0.70, 0.243, 0))
-        out.append(("trim_black", _ring(hole, 16)))
-        out.append(("chrome", lathe([(0.20, 0.17), (0.34, 0.15), (0.40, 0.09), (0.42, 0.0)], 32, "y", 40)))
-        ear = rbox((0.17, 0.05, 0.05), 0.014).moved((0.12, 0.33, 0))
-        out.append(("chrome", _ring(ear, 2)))
-        return out
+    `field(r, t, y, a)` describes one of `n` equal sectors: radius, distance across the
+    sector, axial position and angle from its centre line."""
+    from .geom import Shape2D
+
+    shell = Shape2D(np.array(barrel))
+    lo_b, hi_b = min(q[1] for q in barrel) - 0.06, 1.1
+
+    def f(P):
+        r = np.hypot(P[:, 0], P[:, 2])
+        th = np.arctan2(P[:, 2], P[:, 0])
+        k = TAU / n
+        a = (th + k / 2) % k - k / 2
+        v = np.full(len(P), 0.5)
+        j = r > lo_b
+        v[j] = shell(P[j, 1], r[j])
+        i = (r < 0.985)
+        g = np.full(len(P), 0.5)
+        g[i] = field(r[i], r[i] * np.sin(a[i]), P[i, 1], a[i])
+        g = np.maximum(g, r - 0.955)
+        return smin(v, g, blend)
+
+    m = extract(f, (-1.03, y0, -1.03), (1.03, y1, 1.03), step, half=False, proj=3)
+    # the plain inner end of the barrel needs no marching cubes
+    m, _ = split(m, (y0 + 0.02) - m.V[:, 1])
+    rear = lathe([(y0 + 0.02, 0.905), (-0.34, 0.905), (-0.44, 0.955), (-0.48, 1.01), (-0.50, 1.0), (-0.47, 0.94), (-0.36, 0.875), (y0 + 0.02, 0.870)], 64, "y", 40)
+    return join([m, rear])
+
+
+def _arm(t, y, w, face, depth, rr=0.022, crown=0.12, taper=0.35):
+    """Cross-section of a spoke of half-width `w` whose face lies at `face`."""
+    d = face - y
+    w = w * (1 - taper * np.clip(d / np.maximum(depth, 1e-3), 0, 1))  # drafted sides
+    top = y - face + crown * w * (t / np.maximum(w, 1e-3)) ** 2
+    return smax(smax(np.abs(t) - w, top, rr), (face - depth) - y, 0.03)
+
+
+def _hubf(r, y, rh, yh, depth=0.45, rr=0.05):
+    return smax(smax(r - rh, y - yh, rr), (yh - depth) - y, 0.02)
+
+
+def rim(style):
+    lin = lambda r, a, b, r0=0.18, r1=0.95: a + (b - a) * np.clip((r - r0) / (r1 - r0), 0, 1)
+    cur = lambda r, a, b, p, r0=0.18, r1=0.95: a + (b - a) * np.clip((r - r0) / (r1 - r0), 0, 1) ** p
+    bolts = lambda yh, n=5, br=0.125, r=0.020: [("metal_dark", _ring(lathe([(yh - 0.05, 0.0), (yh - 0.05, r), (yh + 0.006, r), (yh + 0.012, r * 0.7), (yh + 0.012, 0.0)], 8, "y", 25).moved((br, 0, 0)), n, 0.31))]
+
+    if style == "bbs":  # cross-spoke lattice behind a polished lip
+        n = 10
+        k = TAU / n
+
+        def f(r, t, y, a):
+            face = cur(r, 0.27, 0.36, 1.4)
+            g = _hubf(r, y, 0.215, 0.285)
+            for sg in (-1, 1):
+                off = sg * k * np.clip((r - 0.17) / 0.72, 0, 1.1)
+                b = (a - off + k / 2) % k - k / 2
+                g = smin(g, _arm(r * np.sin(b), y, lin(r, 0.052, 0.036), face, 0.13, 0.026, 0.18), 0.026)
+            return g
+
+        m = _cast(f, n, blend=0.02)
+        lip, body = split(m, np.maximum(0.885 - np.hypot(m.V[:, 0], m.V[:, 2]), 0.372 - m.V[:, 1]))
+        stud = lathe([(0, 0), (0, 0.010), (0.012, 0.008), (0.012, 0)], 8, "y", 30)
+        return [("rim", body), ("chrome", lip), ("chrome", _ring(stud.moved((0.905, 0.385, 0)), 30))] + _cap(0.285, 0.085) + bolts(0.262, 5, 0.145)
+    if style == "m_double":  # five split spokes
+        def f(r, t, y, a):
+            face = cur(r, 0.30, 0.445, 1.5)
+            g = _hubf(r, y, 0.19, 0.315)
+            for sg in (-1, 1):
+                g = smin(g, _arm(t - sg * lin(r, 0.055, 0.165, 0.15), y, lin(r, 0.058, 0.044), face, 0.20), 0.03)
+            return g
+
+        return [("rim", _cast(f, 5))] + _cap(0.315, 0.09) + bolts(0.29)
+    if style == "m_parallel":  # five pairs of slim parallel spokes
+        def f(r, t, y, a):
+            face = cur(r, 0.29, 0.435, 1.35)
+            g = _hubf(r, y, 0.20, 0.300)
+            for sg in (-1, 1):
+                g = smin(g, _arm(t - sg * lin(r, 0.066, 0.092), y, lin(r, 0.042, 0.040), face, 0.17, 0.026, 0.10), 0.025)
+            return g
+
+        return [("rim", _cast(f, 5))] + _cap(0.300, 0.09) + bolts(0.275)
+    if style == "csl":  # ten slender spokes, each forked towards the rim
+        def f(r, t, y, a):
+            face = cur(r, 0.25, 0.43, 1.4)
+            g = _hubf(r, y, 0.20, 0.262)
+            fork = 0.112 * np.clip((r - 0.42) / 0.50, 0, 1.1) ** 1.05
+            for sg in (-1, 1):
+                g = smin(g, _arm(t - sg * fork, y, lin(r, 0.040, 0.026), face, 0.15, 0.024, 0.14), 0.025)
+            return g
+
+        return [("rim", _cast(f, 10))] + _cap(0.262, 0.09) + bolts(0.24)
+    if style == "m_v":  # forged V-spokes with a slim blade between them
+        def f(r, t, y, a):
+            face = cur(r, 0.24, 0.455, 1.3)
+            g = _hubf(r, y, 0.18, 0.255)
+            for sg in (-1, 1):
+                g = smin(g, _arm(t - sg * cur(r, 0.030, 0.205, 1.05, 0.15), y, lin(r, 0.050, 0.034), face, 0.18, 0.022, 0.12), 0.028)
+            k = TAU / 5
+            b = np.abs(a) - k / 2
+            g = smin(g, _arm(r * np.sin(b), y, lin(r, 0.030, 0.024), face - 0.035, 0.14, 0.022, 0.10), 0.028)
+            return g
+
+        return [("rim", _cast(f, 5))] + _cap(0.255, 0.085) + bolts(0.235)
+    if style == "star":  # five broad spokes
+        def f(r, t, y, a):
+            face = cur(r, 0.31, 0.440, 1.4)
+            w = 0.142 - 0.030 * np.clip((r - 0.2) / 0.45, 0, 1) + 0.070 * np.clip((r - 0.66) / 0.30, 0, 1) ** 2
+            return smin(_hubf(r, y, 0.21, 0.320), _arm(t, y, w, face, 0.22, 0.035, 0.16), 0.05)
+
+        return [("rim", _cast(f, 5))] + _cap(0.320, 0.09) + bolts(0.29, br=0.135)
+    if style == "turbine":  # twenty fine spokes
+        def f(r, t, y, a):
+            face = cur(r, 0.34, 0.435, 1.2)
+            return smin(_hubf(r, y, 0.22, 0.345), _arm(t, y, lin(r, 0.026, 0.030), face, 0.15, 0.020, 0.14, 0.2), 0.022)
+
+        return [("rim", _cast(f, 20, blend=0.02))] + _cap(0.345, 0.10) + bolts(0.320, br=0.155)
+    if style == "aero":  # broad swept blades with dark inserts, for low drag
+        def f(r, t, y, a):
+            s = np.clip((r - 0.16) / 0.80, 0, 1)
+            k = TAU / 5
+            b = (a - 0.50 * s**1.25 + k / 2) % k - k / 2
+            face = cur(r, 0.38, 0.455, 1.0)
+            return smin(_hubf(r, y, 0.17, 0.390), _arm(r * np.sin(b), y, lin(r, 0.075, 0.190), face, 0.09, 0.016, 0.03), 0.03)
+
+        dish = lathe([(0.27, 0.12), (0.29, 0.5), (0.36, 0.94), (0.34, 0.94), (0.26, 0.5), (0.24, 0.12)], 72, "y", 40)
+        return [("rim", _cast(f, 5)), ("gloss_black", dish)] + _cap(0.390, 0.08)
+    if style == "blade":  # directional turbine blades for the i cars
+        def f(r, t, y, a):
+            s = np.clip((r - 0.16) / 0.80, 0, 1)
+            k = TAU / 10
+            b = (a - 0.40 * s + k / 2) % k - k / 2
+            face = cur(r, 0.34, 0.445, 1.15) - 0.30 * np.clip(r * np.sin(b), -0.05, 0.08)
+            return smin(_hubf(r, y, 0.16, 0.355), _arm(r * np.sin(b), y, lin(r, 0.032, 0.052), face, 0.12, 0.024, 0.0), 0.024)
+
+        back = lathe([(0.22, 0.15), (0.25, 0.5), (0.31, 0.93), (0.29, 0.93), (0.20, 0.5), (0.18, 0.15)], 60, "y", 40)
+        return [("rim", _cast(f, 10, blend=0.022)), ("gloss_black", back)] + _cap(0.355, 0.08)
+    if style == "steel":  # painted steel disc with a chrome cap
+        disc_p = [(0.10, 0.0), (0.12, 0.30), (0.235, 0.40), (0.285, 0.50), (0.275, 0.58), (0.17, 0.74), (0.14, 0.84), (0.16, 0.93), (0.12, 0.93), (0.10, 0.84), (0.13, 0.72), (0.235, 0.57), (0.245, 0.50), (0.20, 0.42), (0.08, 0.31), (0.06, 0.0)]
+
+        def f(r, t, y, a):
+            from .geom import Shape2D
+
+            d = Shape2D(np.array(disc_p))(y, r)
+            slot = np.maximum(np.abs(t) - 0.050, np.abs(r - 0.735) - 0.020)
+            return smax(d, -slot, 0.012)
+
+        cap = lathe([(0.215, 0.475), (0.235, 0.480), (0.250, 0.468), (0.270, 0.435), (0.325, 0.36), (0.365, 0.25), (0.382, 0.13), (0.386, 0.0)], 64, "y", 40)
+        dark = lathe([(0.04, 0.60), (0.05, 0.90), (0.03, 0.90), (0.02, 0.60)], 40, "y", 30)
+        return [("rim", _cast(f, 14, blend=0.015)), ("chrome", cap), ("void", dark)] + [(m, q.moved((0, 0.389, 0))) for m, q in roundel_flat(0.085)]
+    if style == "campagnolo":  # cast disc with a ring of round-cornered openings
+        disc_p = [(0.20, 0.0), (0.21, 0.32), (0.29, 0.50), (0.34, 0.70), (0.38, 0.94), (0.28, 0.94), (0.24, 0.70), (0.17, 0.50), (0.08, 0.34), (0.06, 0.0)]
+
+        def f(r, t, y, a):
+            from .geom import Shape2D
+
+            d = Shape2D(np.array(disc_p))(y, r)
+            lim = 0.40 * r - 0.055
+            slot = smax(smax(np.abs(t) - lim, 0.42 - r, 0.10), r - 0.80, 0.10)
+            k = TAU / 5
+            b = np.abs(a) - k / 2
+            rib = _arm(r * np.sin(b), y, lin(r, 0.055, 0.075), cur(r, 0.28, 0.42, 1.2), 0.12, 0.03, 0.25)
+            return smin(smax(d, -slot, 0.045), rib, 0.05)
+
+        nut = lathe([(0.20, 0.115), (0.29, 0.110), (0.33, 0.085), (0.335, 0.0)], 6, "y", 20)
+        dark = lathe([(0.00, 0.40), (0.02, 0.84), (0.0, 0.84), (-0.02, 0.40)], 40, "y", 30)
+        return [("rim", _cast(f, 5)), ("satin", nut), ("void", dark)] + [(m, q.moved((0, 0.338, 0))) for m, q in roundel_flat(0.060)]
+    if style == "knockoff":  # perforated centre-lock disc wheel
+        disc_p = [(0.18, 0.0), (0.20, 0.30), (0.285, 0.46), (0.285, 0.56), (0.20, 0.74), (0.17, 0.84), (0.19, 0.93), (0.14, 0.93), (0.12, 0.84), (0.15, 0.72), (0.235, 0.55), (0.235, 0.48), (0.14, 0.32), (0.12, 0.0)]
+
+        def f(r, t, y, a):
+            from .geom import Shape2D
+
+            return smax(Shape2D(np.array(disc_p))(y, r), 0.050 - np.hypot(t, r - 0.715), 0.010)
+
+        dark = lathe([(0.06, 0.60), (0.07, 0.90), (0.05, 0.90), (0.04, 0.60)], 40, "y", 30)
+        cone = lathe([(0.18, 0.200), (0.24, 0.195), (0.30, 0.165), (0.38, 0.145), (0.42, 0.115), (0.435, 0.06), (0.438, 0.0)], 40, "y", 35)
+        ear = _ring(rbox((0.20, 0.055, 0.060), 0.022).moved((0.125, 0.345, 0)), 2)
+        return [("rim", _cast(f, 16, blend=0.015)), ("chrome", cone), ("chrome", ear), ("void", dark)]
     raise KeyError(style)
+
+
+def _cap(y, r):
+    """Centre cap with the roundel."""
+    ring = lathe([(y - 0.03, r * 1.10), (y + 0.004, r * 1.10), (y + 0.010, r * 1.03), (y + 0.006, r * 0.96), (y + 0.006, 0.0)], 40, "y", 30)
+    return [("gloss_black", ring), ("chrome", torus((0, y + 0.007, 0), (0, 1, 0), r * 0.98, 0.005, 40, 6))] + [(m, q.moved((0, y + 0.0085, 0))) for m, q in roundel_flat(r * 0.66)]
 
 
 RIMS = ["bbs", "m_double", "m_parallel", "csl", "m_v", "star", "turbine", "aero", "blade", "steel", "campagnolo", "knockoff"]
 
 
 def tyre(R, rim_r, w):
-    """Tyre with rounded shoulders and four circumferential grooves (metres, axle on y)."""
+    """Tyre with a rim protector, moulded sidewall bands and four tread grooves (metres, axle on y)."""
     h = w / 2
     sw = R - rim_r
-    side = [(h * 0.80, rim_r * 0.985), (h * 0.93, rim_r + sw * 0.10), (h * 1.00, rim_r + sw * 0.34), (h * 1.015, rim_r + sw * 0.52), (h * 0.985, rim_r + sw * 0.74), (h * 0.93, rim_r + sw * 0.89), (h * 0.84, R - 0.004)]
+    band = 0.0011
+    side = [
+        (h * 0.84, rim_r * 0.985), (h * 0.95, rim_r + sw * 0.03), (h * 1.005, rim_r + sw * 0.09), (h * 1.010, rim_r + sw * 0.14), (h * 0.990, rim_r + sw * 0.17),
+        (h * 1.000, rim_r + sw * 0.27), (h * 1.006, rim_r + sw * 0.40), (h * 1.006 + band, rim_r + sw * 0.41), (h * 1.002 + band, rim_r + sw * 0.52), (h * 1.002, rim_r + sw * 0.53),
+        (h * 0.985, rim_r + sw * 0.66), (h * 0.958, rim_r + sw * 0.78), (h * 0.958 + band, rim_r + sw * 0.79), (h * 0.925 + band, rim_r + sw * 0.88), (h * 0.915, rim_r + sw * 0.89), (h * 0.872, R - sw * 0.040), (h * 0.82, R - 0.0025),
+    ]
     tread = [(h * 0.76, R)]
     gw, gd = 0.0045, 0.006
     for c in (0.46, 0.16, -0.16, -0.46):
@@ -188,7 +240,7 @@ def tyre(R, rim_r, w):
         tread += [(y + gw, R + 0.0006), (y + gw * 0.7, R - gd), (y - gw * 0.7, R - gd), (y - gw, R + 0.0006)]
     prof = side + tread + [(-a, b) for a, b in reversed(side + [(h * 0.76, R)])]
     prof += [(-h * 0.6, rim_r * 0.96), (h * 0.6, rim_r * 0.96), prof[0]]
-    return lathe(prof, 72, "y", 38)
+    return lathe(prof, 96, "y", 26)
 
 
 def brake(rim_r, w):
@@ -199,6 +251,17 @@ def brake(rim_r, w):
     hs = [d.moved(((r * q) * np.cos(a), 0.0136, (r * q) * np.sin(a))) for i, a in enumerate(np.linspace(0, TAU, 40, endpoint=False)) for q in (((0.62, 0.80, 0.95)[i % 3]),)]
     out.append(("void", join(hs)))
     return out
+
+
+def drum(rim_r, w):
+    """Finned brake drum, as fitted before discs took over."""
+    r = rim_r * 0.80
+    prof = [(-0.055, 0.0), (-0.055, r)]
+    for i in range(5):  # cooling fins around the rim of the drum
+        y = -0.050 + i * 0.020
+        prof += [(y, r + 0.007), (y + 0.006, r + 0.007), (y + 0.008, r), (y + 0.014, r)]
+    prof += [(0.050, r * 0.97), (0.058, r * 0.60), (0.062, 0.0)]
+    return lathe(prof, 56, "y", 30)
 
 
 def caliper(rim_r):

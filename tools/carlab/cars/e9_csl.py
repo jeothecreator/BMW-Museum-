@@ -5,7 +5,7 @@ from .common import arch, flare, rect
 L = 2.625
 
 SPEC = dict(
-    id="e9-30csl", L=L,
+    id="e9-30csl", L=L, gh_low=0.06,
     wheels=dict(rF=0.314, rR=0.314, yF=0.723, yR=0.701, wF=0.195, wR=0.205, rim=0.185, style="turbine"),
     deck=[(-0.86, 0.640), (-0.82, 0.725), (-0.74, 0.755), (-0.4, 0.800), (0.0, 0.840), (0.45, 0.880), (0.78, 0.908),
           (1.4, 0.900), (2.2, 0.905), (2.85, 0.910), (3.2, 0.900), (3.55, 0.865), (3.68, 0.835)],
@@ -17,11 +17,11 @@ SPEC = dict(
     rear_z=[(0.24, L + 0.86), (0.34, L + 0.980), (0.46, L + 1.050), (0.62, L + 1.075), (0.80, L + 1.050), (0.88, L + 1.020)],
     rear_y=[(0, 0), (0.4, 0.014), (0.65, 0.050), (0.82, 0.12)], rear_sm=0.026,
     bottom=[(-0.8, 0.185), (0, 0.190), (2.6, 0.195), (3.7, 0.270)],
-    r_shoulder=[(-0.8, 0.07), (0.5, 0.08), (2.4, 0.09), (3.6, 0.08)], r_front=0.10, r_rear=0.12, r_front_top=0.045, r_rear_top=0.07, r_bottom=0.06,
-    flares=[flare(0, 0.32, 0.45, 0.42, amp=0.016, soft=0.28), flare(L, 0.32, 0.45, 0.42, amp=0.020, soft=0.28)],
-    ridges=[dict(kind="crease", z=0.735, slope=-0.008, x0=-0.82, x1=3.62, d=0.012, w=0.022, fade=0.15)],
+    r_shoulder=[(-0.8, 0.045), (0.5, 0.050), (2.4, 0.060), (3.6, 0.055)], r_front=0.10, r_rear=0.12, r_front_top=0.045, r_rear_top=0.07, r_bottom=0.06,
+    flares=[flare(0, 0.32, 0.46, 0.43, amp=0.022, soft=0.14, n=2.2), flare(L, 0.32, 0.46, 0.43, amp=0.026, soft=0.14, n=2.2)],
+    ridges=[dict(kind="fold", path=[(-0.9, 0.742), (1.4, 0.738), (3.7, 0.700)], x0=-0.88, x1=3.66, w=0.006, up=0.16, down=0.07, reach=(0.24, 0.30), fade=0.10)],
     roof=[(0.58, 0.800), (0.76, 0.905), (1.25, 1.270), (1.42, 1.335), (1.75, 1.368), (2.08, 1.345), (2.34, 1.275), (2.92, 0.925), (3.05, 0.84)],
-    roof_sm=0.045, roof_crown=0.080, r_cant=0.060, r_join=0.020,
+    roof_sm=0.045, roof_crown=0.080, r_cant=0.050, r_join=0.014,
     gw=[(0.6, 0.735), (1.3, 0.742), (2.1, 0.735), (3.0, 0.690)], belt=[(0.6, 0.895), (1.5, 0.905), (3.0, 0.905)], tumble=0.33, tumble_curve=0.24, ws_wrap=0.16, rw_wrap=0.13,
     windshield=dict(x1=1.235, pillar=0.036, low=0.026), rear_window=dict(x0=2.355, pillar=0.080, low=0.026),
     dlo=[(0.84, 0.925, 0.02), (1.345, 1.275, 0.07), (1.98, 1.288, 0.12), (2.345, 1.150, 0.09), (2.535, 0.985, 0.025), (2.470, 0.932, 0.02)],
@@ -57,6 +57,8 @@ SPEC = dict(
         lambda c: D.handle(c, 1.735, 0.785, "F", "chrome"),
         lambda c: D.mirror(c, 0.840, 0.905, "F", "chrome", 1.15, up=0.070, out=0.075),
         lambda c: [D.exhaust(c, y, 0.285, 0.024, both=False) for y in (-0.47, -0.53)],
+        lambda c: D.badge(c, "side", 2.640, 0.965, 0.030),
+        lambda c: [c.strip("side", [(0.375, z), (2.250, z)], "trim_black", w=w, h=0.0016, base=0.0003) for z, w in ((0.452, 0.026), (0.425, 0.006), (0.479, 0.006))],
         lambda c: D.wipers(c, 0.790),
         lambda c: c.strip("side", [(0.36, 0.232), (2.27, 0.232)], "chrome", w=0.018, h=0.008),
         lambda c: D.aero_kit(c, tail=L + 1.00, tail_w=0.56, wing_z=1.16, wing_x=L + 0.80, wing_span=1.42, wing_plates=True, wing_mat="trim_black", skirt=(0.40, 2.24), lip_h=0.028, splitter_w=0.90, wing_post=0.60),

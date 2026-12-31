@@ -103,7 +103,17 @@ export const loadCar = (id: string): Promise<CarAsset> =>
     return { scene: g.scene, info: (g.asset as { extras?: CarAsset['info'] }).extras as CarAsset['info'], shadow };
   });
 
-export const loadLibrary = (kind: 'rims' | 'seats' | 'steering'): Promise<Record<string, Object3D>> =>
+/** One wheel design, fetched when a car first wears it. */
+export const loadRim = (style: string): Promise<Object3D> =>
+  once(`rim:${style}`, async () => {
+    const g = await gltf(`/models/rims/${style}.glb`);
+    toMetres(g.scene);
+    const n = g.scene.children[0];
+    n.position.set(0, 0, 0);
+    return n;
+  });
+
+export const loadLibrary = (kind: 'seats' | 'steering'): Promise<Record<string, Object3D>> =>
   once(`lib:${kind}`, async () => {
     const g = await gltf(`/models/${kind}.glb`);
     toMetres(g.scene);

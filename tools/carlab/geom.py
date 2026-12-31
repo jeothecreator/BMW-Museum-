@@ -12,7 +12,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 import numpy as np
-from scipy.interpolate import PchipInterpolator
+from scipy.interpolate import Akima1DInterpolator, PchipInterpolator
 from scipy.ndimage import gaussian_filter1d
 from skimage.measure import marching_cubes
 
@@ -25,13 +25,14 @@ class Curve:
 
     DT = 0.001
 
-    def __init__(self, pts, sm=0.03, ext="hold"):
+    def __init__(self, pts, sm=0.03, ext="hold", fair=False):
         p = np.asarray(sorted(pts, key=lambda q: q[0]), float)
         if len(p) == 1:
             p = np.vstack([p, p + [1.0, 0.0]])
         pad = 0.6 if ext == "hold" else 3.0
         self.t = np.arange(p[0, 0] - pad, p[-1, 0] + pad, self.DT)
-        interp = PchipInterpolator(p[:, 0], p[:, 1])
+        fair = fair and len(p) > 3
+        interp = Akima1DInterpolator(p[:, 0], p[:, 1], method="makima") if fair else PchipInterpolator(p[:, 0], p[:, 1])
         t = np.clip(self.t, p[0, 0], p[-1, 0])
         v = interp(t)
         if ext == "lin":
@@ -51,12 +52,30 @@ class Curve:
         return np.interp(t, self.t, self.g)
 
 
-def as_curve(c, sm=0.03, ext="hold"):
+def as_curve(c, sm=0.03, ext="hold", fair=False):
     if isinstance(c, Curve):
         return c
     if np.isscalar(c):
         return Curve([(0, c), (1, c)], sm=0)
-    return Curve(c, sm=sm, ext=ext)
+    return Curve(c, sm=sm, ext=ext, fair=fair)
+
+
+class Section:
+    """Side profile over height. It may change along the car: [(x, [(z, offset), ...]), ...]."""
+
+    def __init__(self, s, sm=0.045):
+        many = isinstance(s[0][1], (list, tuple))
+        self.x = [q[0] for q in s] if many else [0.0]
+        self.c = [Curve(q, sm=sm, fair=True) for q in ([q[1] for q in s] if many else [s])]
+
+    def __call__(self, x, z):
+        v = self.c[0](z)
+        last = v
+        for i in range(1, len(self.c)):
+            q = self.c[i](z)
+            v = v + smoothstep((x - self.x[i - 1]) / (self.x[i] - self.x[i - 1])) * (q - last)
+            last = q
+        return v
 
 
 # ---------------------------------------------------------------- blends
@@ -286,6 +305,47 @@ def extract(f, lo, hi, step, level=0.0, half=True, proj=2):
     keep = np.linalg.norm(fn, axis=1) > 1e-10
     keep &= (np.abs(f(V) - level) < 0.012)[F].all(1)  # drop points that never settled on the surface
     return Mesh(V, F[keep], N)
+
+
+def refine(m: Mesh, f, angle=3.0, shortest=0.0045, passes=2):
+    """Divide the triangles where the surface turns quickly, so creases and fillets shade cleanly."""
+    c = np.cos(np.radians(angle))
+    for _ in range(passes):
+        F, V, N = m.F, m.V, m.N
+        e = np.sort(np.vstack([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]), 1)
+        ue, inv = np.unique(e, axis=0, return_inverse=True)
+        inv = inv.ravel().reshape(3, -1).T
+        a, b = ue[:, 0], ue[:, 1]
+        cut = ((N[a] * N[b]).sum(1) < c) & (np.linalg.norm(V[a] - V[b], axis=1) > shortest)
+        if not cut.any():
+            break
+        new = np.full(len(ue), -1)
+        new[cut] = len(V) + np.arange(cut.sum())
+        nv = (V[a[cut]] + V[b[cut]]) / 2
+        seam = np.abs(nv[:, 1]) < 1e-7
+        nv = project(f, nv, 2, 0.0, 0.01)
+        nv[seam, 1] = 0
+        nn = field_normals(f, nv)
+        nn[seam, 1] = 0
+        nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), EPS)
+        M = new[inv]  # midpoint on edges 01, 12, 20 of every triangle, or -1
+        k = (M >= 0).sum(1)
+        out = [F[k == 0]]
+        T, q = F[k == 3], M[k == 3]
+        out += [np.stack([T[:, 0], q[:, 0], q[:, 2]], 1), np.stack([q[:, 0], T[:, 1], q[:, 1]], 1), np.stack([q[:, 2], q[:, 1], T[:, 2]], 1), q]
+        for want, pick in ((1, lambda h: h.argmax(1)), (2, lambda h: (~h).argmax(1))):
+            i = np.where(k == want)[0]
+            if not len(i):
+                continue
+            j = pick(M[i] >= 0)  # the edge that differs from the other two comes first
+            A, B, C = (F[i, (j + d) % 3] for d in range(3))
+            ab, bc, ca = (M[i, (j + d) % 3] for d in range(3))
+            if want == 1:
+                out += [np.stack([A, ab, C], 1), np.stack([ab, B, C], 1)]
+            else:
+                out += [np.stack([bc, C, ca], 1), np.stack([A, B, bc], 1), np.stack([A, bc, ca], 1)]
+        m = Mesh(np.vstack([V, nv]), np.vstack(out), np.vstack([N, nn]))
+    return m
 
 
 def split(m: Mesh, s, f=None, level=0.0):

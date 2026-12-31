@@ -129,7 +129,11 @@ def badge(car, view, u, v, r, node="body", tilt=None):
         fn = np.cross(m.V[m.F[0, 1]] - m.V[m.F[0, 0]], m.V[m.F[0, 2]] - m.V[m.F[0, 0]])
         if fn @ n < 0:
             m = Mesh(m.V, m.F[:, ::-1], m.N)
-        put(mat, m)
+        if (view == "top" and v == 0) or (view != "top" and u == 0):
+            car.add(node, mat, m)
+        else:  # a mirrored roundel would show its quarters the wrong way round
+            car.add(node.format(s="R"), mat, m)
+            car.add(node.format(s="L"), "badge_blue" if mat == "badge_white" else "badge_white", m.mirrored())
 
 
 def handle(car, x, z, door, style="flap", mat="paint"):

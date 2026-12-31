@@ -34,7 +34,7 @@ def build(car):
 def _trim_to_body(car, start, clear):
     """Trim fittings so nothing breaks through the bodywork, whatever the car's shape."""
     for p in car.parts[start:]:
-        d = car.B(p.mesh.V) + clear
+        d = np.maximum(car.B(p.mesh.V) + clear, car.B.wells(p.mesh.V, 0.045))
         if (d > 0).any():
             p.mesh, _ = split(p.mesh, d)
     car.parts[start:] = [p for p in car.parts[start:] if len(p.mesh.F)]
@@ -55,7 +55,7 @@ def _wells(car):
     """Dark liners behind the wheels."""
     B = car.B
     for a in car.S["arches"]:
-        r = min(a["rx"], a["rz"]) + 0.018
+        r = a.get("liner", min(a["rx"], a["rz"])) + 0.018
         yo = a["yo"] if "yo" in a else float(B.on_side(a["x"], a["z"] + a["rz"] + 0.02)[0, 1]) - 0.030
         yi = a.get("ymin", 0.42) + 0.02
         m = lathe([(yo, r), (yi + 0.03, r), (yi, r - 0.03), (yi, 0.0)], 56, "y", 50)
