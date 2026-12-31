@@ -383,11 +383,12 @@ def _seats(car):
     # low roofs: sink the seat a little, then shorten it, until the headrest clears the lining
     pts = np.vstack([m.V for _, m in parts.seat(c["seats"])])
     pts = pts[pts[:, 2] > 0.35]
-    dz, k = c.get("seat_z", 0.0), 1.0
+    pan = float(car.B.bottom(np.array([c["seat_x"]]))[0]) + 0.012 - zf  # the runners stay above the floor pan
+    dz, k = max(c.get("seat_z", 0.0), pan), 1.0
     if not car.B.open:
         clear = lambda: car.B(pts * [1, 1, k] + [c["seat_x"], c["seat_y"], zf + dz]).max()
-        while clear() > -0.028 and k > 0.80:
-            if dz > -0.10:
+        while clear() > -0.028 and k > 0.74:
+            if dz - 0.01 > max(-0.10, pan):
                 dz -= 0.01
             else:
                 k -= 0.01
