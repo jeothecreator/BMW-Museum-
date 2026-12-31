@@ -1,3 +1,4 @@
+import { at as address } from '../base';
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -66,7 +67,7 @@ export default function Timeline() {
     const el = document.getElementById(`y${near.year}`);
     if (!el) return;
     scrollTo({ top: el.getBoundingClientRect().top + scrollY - line() + 4, behavior: smooth && !reducedMotion() ? 'smooth' : 'auto' });
-    history.replaceState(history.state, '', `/timeline/${near.year}`);
+    history.replaceState(history.state, '', address(`/timeline/${near.year}`));
   };
   useEffect(() => {
     if (!year) return;

@@ -1,3 +1,4 @@
+import { at } from '../base';
 import { BufferAttribute, BufferGeometry, Group, Mesh, Object3D, SRGBColorSpace, TextureLoader, type InterleavedBufferAttribute, type Texture } from 'three';
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { acceleratedRaycast, MeshBVH } from 'three-mesh-bvh';
@@ -98,7 +99,7 @@ export const texture = (url: string, srgb = false) =>
 
 export const loadCar = (id: string): Promise<CarAsset> =>
   once(`car:${id}`, async () => {
-    const [g, shadow] = await Promise.all([gltf(`/models/${id}.glb`), texture(`/models/${id}.shadow.webp`)]);
+    const [g, shadow] = await Promise.all([gltf(at(`/models/${id}.glb`)), texture(at(`/models/${id}.shadow.webp`))]);
     toMetres(g.scene);
     return { scene: g.scene, info: (g.asset as { extras?: CarAsset['info'] }).extras as CarAsset['info'], shadow };
   });
@@ -106,7 +107,7 @@ export const loadCar = (id: string): Promise<CarAsset> =>
 /** One wheel design, fetched when a car first wears it. */
 export const loadRim = (style: string): Promise<Object3D> =>
   once(`rim:${style}`, async () => {
-    const g = await gltf(`/models/rims/${style}.glb`);
+    const g = await gltf(at(`/models/rims/${style}.glb`));
     toMetres(g.scene);
     const n = g.scene.children[0];
     n.position.set(0, 0, 0);
@@ -115,7 +116,7 @@ export const loadRim = (style: string): Promise<Object3D> =>
 
 export const loadLibrary = (kind: 'seats' | 'steering'): Promise<Record<string, Object3D>> =>
   once(`lib:${kind}`, async () => {
-    const g = await gltf(`/models/${kind}.glb`);
+    const g = await gltf(at(`/models/${kind}.glb`));
     toMetres(g.scene);
     const out: Record<string, Object3D> = {};
     for (const n of [...g.scene.children]) {
@@ -144,10 +145,10 @@ export interface HallAsset {
 export const loadHall = (id: string): Promise<HallAsset> =>
   once(`hall:${id}`, async () => {
     const [g, info, day, night] = await Promise.all([
-      gltf(`/halls/${id}.glb`),
-      fetch(`/halls/${id}.json`).then((r) => r.json() as Promise<HallInfo>),
-      texture(`/halls/${id}.day.webp`, true),
-      texture(`/halls/${id}.night.webp`, true),
+      gltf(at(`/halls/${id}.glb`)),
+      fetch(at(`/halls/${id}.json`)).then((r) => r.json() as Promise<HallInfo>),
+      texture(at(`/halls/${id}.day.webp`), true),
+      texture(at(`/halls/${id}.night.webp`), true),
     ]);
     for (const t of [day, night]) {
       t.flipY = false;

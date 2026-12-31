@@ -1,3 +1,4 @@
+import { at } from '../base';
 import { useMemo } from 'react';
 import { useRouteError } from 'react-router-dom';
 import { carById } from '../data/cars';
@@ -30,7 +31,7 @@ export function Trouble() {
   const [title, text] = WORDS[error] ?? WORDS.load;
   return (
     <aside className="trouble" role="alert">
-      {car && <figure><img src={`/renders/${car.id}.webp`} alt="" /><figcaption className="small">A still picture of the {car.short}</figcaption></figure>}
+      {car && <figure><img src={at(`/renders/${car.id}.webp`)} alt="" /><figcaption className="small">A still picture of the {car.short}</figcaption></figure>}
       <h2 className="head">{title}</h2>
       <p>{text}</p>
       <div className="row">
@@ -49,7 +50,7 @@ export function Broken() {
       <div className="wrap lost">
         <h1 className="title">Something fell over</h1>
         <p className="lede">This page could not be shown. Loading it again usually helps.</p>
-        <div className="row"><button type="button" className="btn" onClick={() => location.reload()}>Load again</button><a className="btn quiet" href="/">Go to the entrance</a></div>
+        <div className="row"><button type="button" className="btn" onClick={() => location.reload()}>Load again</button><a className="btn quiet" href={at('/')}>Go to the entrance</a></div>
       </div>
     </main>
   );

@@ -1,3 +1,4 @@
+import { basename } from './base';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { createBrowserRouter, Outlet, RouterProvider, ScrollRestoration } from 'react-router-dom';
 import { Nav, Veil } from './ui/parts';
@@ -64,7 +65,7 @@ const router = createBrowserRouter([
       { path: '*', element: <NotFound /> },
     ],
   },
-]);
+], { basename });
 
 export default function App() {
   return <RouterProvider router={router} />;

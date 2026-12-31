@@ -1,3 +1,4 @@
+import { at } from '../base';
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -186,7 +187,7 @@ export default function Home() {
               return (
                 <li key={id} style={{ '--len': (v.length ?? 4500) / 1000 } as React.CSSProperties}>
                   <Go to={`/vehicle/${id}`}>
-                    <img src={`/renders/${id}-side.webp`} alt="" loading="lazy" decoding="async" />
+                    <img src={at(`/renders/${id}-side.webp`)} alt="" loading="lazy" decoding="async" />
                     <span className="num">{c.year}</span>
                     <strong>{c.name.replace('BMW ', '')}</strong>
                   </Go>

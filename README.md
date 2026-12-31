@@ -13,6 +13,7 @@ npm install
 npm run dev        # http://localhost:5173
 npm run build      # type check and production build into dist/
 npm run preview    # serve dist/ on http://localhost:4173
+npm run build:pages  # rebuild docs/, the copy that GitHub Pages serves
 ```
 
 `dist/` is a static site. The server has to answer unknown paths with `index.html`; `public/_redirects` does this on Netlify and Cloudflare Pages.

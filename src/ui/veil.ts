@@ -1,3 +1,4 @@
+import { here } from '../base';
 import gsap from 'gsap';
 import type { NavigateFunction } from 'react-router-dom';
 import { reducedMotion, useStage } from '../state/stage';
@@ -54,7 +55,7 @@ async function lift(visit: number) {
 export async function travel(to: string, before?: () => Promise<unknown> | void) {
   if (!nav) return;
   want = to;
-  if (falling || to === location.pathname + location.search) return;
+  if (falling || to === here()) return;
   falling = true;
   trip++;
   const move = before?.();

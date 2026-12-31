@@ -1,3 +1,4 @@
+import { at } from '../base';
 import { useEffect, useRef, useState, type AnchorHTMLAttributes, type MouseEvent, type ReactNode } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useStage } from '../state/stage';
@@ -11,7 +12,7 @@ export function Go({ to, before, onClick, ...p }: { to: string; before?: () => P
     e.preventDefault();
     void travel(to, before);
   };
-  return <a href={to} onClick={click} {...p} />;
+  return <a href={at(to)} onClick={click} {...p} />;
 }
 
 /* The museum's own mark: nine doorways around a round room. */

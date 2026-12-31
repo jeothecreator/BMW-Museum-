@@ -1,3 +1,4 @@
+import { at } from '../base';
 import type { Vehicle } from '../data/vehicles';
 
 type P = [number, number];
@@ -79,5 +80,5 @@ export function Elevation({ v, dims = false, span = 5500, className }: { v: Vehi
 
 /** Catalogue picture: a render of the museum's own model, or the scale drawing. */
 export function Picture({ v, className }: { v: Vehicle; className?: string }) {
-  return v.model ? <img className={`render ${className ?? ''}`} src={`/renders/${v.model}.webp`} alt={`Museum render of the ${v.full}`} width={960} height={540} loading="lazy" decoding="async" /> : <Elevation v={v} className={className} />;
+  return v.model ? <img className={`render ${className ?? ''}`} src={at(`/renders/${v.model}.webp`)} alt={`Museum render of the ${v.full}`} width={960} height={540} loading="lazy" decoding="async" /> : <Elevation v={v} className={className} />;
 }

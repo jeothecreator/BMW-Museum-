@@ -1,3 +1,4 @@
+import { at } from '../base';
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useParams } from 'react-router-dom';
 import { Vector3 } from 'three';
@@ -110,7 +111,7 @@ function Lab({ topic }: { topic: (typeof TOPICS)[number] }) {
   return (
     <main className="page over lab">
       <nav className="lab-topics" aria-label="Topics">
-        {TOPICS.map((t) => <a key={t.id} href={`/engineering/${t.id}`} aria-current={t.id === topic.id ? 'page' : undefined} onClick={(ev) => { if (ev.metaKey || ev.ctrlKey || ev.shiftKey) return; ev.preventDefault(); open(t.id); }}>{t.name}</a>)}
+        {TOPICS.map((t) => <a key={t.id} href={at(`/engineering/${t.id}`)} aria-current={t.id === topic.id ? 'page' : undefined} onClick={(ev) => { if (ev.metaKey || ev.ctrlKey || ev.shiftKey) return; ev.preventDefault(); open(t.id); }}>{t.name}</a>)}
       </nav>
       <section className="lab-panel" ref={panel} key={topic.id}>
         <h1 className="title">{topic.title}</h1>

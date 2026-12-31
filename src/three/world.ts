@@ -1,3 +1,4 @@
+import { at } from '../base';
 import gsap from 'gsap';
 import { Group, Mesh, PerspectiveCamera, Raycaster, Scene, Sphere, Vector2, Vector3, type DataTexture, type Object3D, type WebGLRenderer } from 'three';
 import { carById, stockConfig } from '../data/cars';
@@ -114,7 +115,7 @@ class World {
     const tick = <T,>(p: Promise<T>) => p.then((v) => (token === this.token && st.set({ loaded: ++n }), v));
     st.set({ ready: false, arrived: false, loaded: 0, total: jobs, error: null });
     try {
-      const [asset, day, night] = await Promise.all([tick(loadHall(spec.room)), tick(loadPano(`/halls/${spec.room}.day.env.webp`)), tick(loadPano(`/halls/${spec.room}.night.env.webp`))]);
+      const [asset, day, night] = await Promise.all([tick(loadHall(spec.room)), tick(loadPano(at(`/halls/${spec.room}.day.env.webp`))), tick(loadPano(at(`/halls/${spec.room}.night.env.webp`)))]);
       if (token !== this.token) return;
       const lead = first ? await tick(this.rig(first)) : null;
       await this.canvas();
