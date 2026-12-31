@@ -27,7 +27,7 @@ const STOPS = [
 /** which doorway of the rotunda belongs to which hall */
 const DOOR = [2, 1, 0, 8, 7, 6, 5, 4, 3];
 
-const LINEUP = ['isetta-250', '328', '507', '2002-turbo', 'e9-30csl', 'e26-m1', 'e30-m3', 'e39-m5', 'e52-z8', 'e53-x5', 'e46-m3-csl', 'i01-i3', 'i12-i8', 'g82-m4', 'na5-ix3'];
+const LINEUP = ['isetta-250', '328', '507', '2002-turbo', 'e9-30csl', 'e26-m1', 'e30-m3', 'e39-m5', 'e52-z8', 'e53-x5', 'e46-m3-csl', 'i01-i3', 'i12-i8', 'g82-m4', 'g42-m240i', 'na5-ix3'];
 
 export default function Home() {
   useTitle('');
@@ -147,7 +147,7 @@ export default function Home() {
         <section className="beat">
           <div className="beat-in">
             <h2 className="title">Everything opens</h2>
-            <p className="lede">Doors, bonnet, boot and lamps work on all seventeen cars. Look under the lid and you will find the right engine.</p>
+            <p className="lede">Doors, bonnet, boot and lamps work on every car here. Look under the lid and you will find the right engine.</p>
           </div>
         </section>
         <section className="beat">

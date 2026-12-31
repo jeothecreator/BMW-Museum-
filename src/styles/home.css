@@ -2,6 +2,7 @@
 .rail .beat[data-first] { min-height: 130svh; }
 .rail .beat[data-last] { min-height: 170svh; }
 .rail .beat-in { position: sticky; top: 0; min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; gap: 1.4rem; max-width: min(40rem, 46vw); padding-bottom: clamp(3rem, 10svh, 7rem); pointer-events: none; }
+.rail .beat-in::before { content: ''; position: absolute; z-index: -1; inset: 34% -14rem -2rem calc(var(--gut) * -1); background: radial-gradient(ellipse 62% 66% at 26% 74%, rgb(245 246 247 / 0.9), rgb(245 246 247 / 0.55) 55%, transparent); }
 .rail .beat-in > * { pointer-events: auto; align-self: flex-start; }
 .row { display: flex; flex-wrap: wrap; gap: 0.8rem 1.2rem; align-items: center; }
 .hall-list { columns: 2; column-gap: 2.5rem; }

@@ -1,5 +1,6 @@
 // Clicks through every kind of control in a real browser and reports what did not do its job.
 // npm run build && npm run preview, then: node tools/check.cjs [viewer,hall,studio,lists,lab,home]
+// The two longest groups can be split: check.cjs lab Brakes,xDrive   check.cjs studio Cabin 0-4
 // Needs Playwright with Chromium.
 const { chromium } = require('playwright');
 const only = process.argv[2];
@@ -43,17 +44,17 @@ let bad=0; const ok=(n,c,x='')=>{ if(!c) bad++; console.log((c?'ok   ':'FAIL ')+
  async studio(){ const p=await mk(); await go(p,'/studio/g82-m4'); await arrived(p); const cfg=()=>st(p,"s=>JSON.stringify(s.configs['g82-m4']??null)");
   for(const t of (process.argv[3]||'Paint,Wheels,Body,Cabin').split(',')){ await click(p,t,{role:'tab'}); await p.waitForTimeout(400);
    const groups=p.locator('.bench-body .group'); const g=await groups.count(); let seen=[];
-   for(let i=0;i<g;i++){ const title=(await groups.nth(i).locator('h2').innerText()).split('\n')[0]; const bs=groups.nth(i).locator('button[role=radio],button[role=switch],button[aria-pressed]'); const k=await bs.count(); let ch=0; for(let j=0;j<k;j++){ const a=await cfg(); await bs.nth(j).click(); await p.waitForTimeout(40); if(a!==await cfg())ch++;} seen.push(`${title} ${ch}/${k}`); if(k&&!ch){ok(t+': '+title,false,'nothing changed')} } console.log('     '+t+':',seen.join('; ')); }
+   const [g0,g1]=(process.argv[4]||'0-99').split('-').map(Number); for(let i=g0;i<Math.min(g,g1);i++){ const title=(await groups.nth(i).locator('h2').innerText()).split('\n')[0]; const bs=groups.nth(i).locator('button[role=radio],button[role=switch],button[aria-pressed]'); const k=await bs.count(); let ch=0; for(let j=0;j<k;j++){ const a=await cfg(); await bs.nth(j).click(); await p.waitForTimeout(40); if(a!==await cfg())ch++;} seen.push(`${title} ${ch}/${k}`); if(k&&!ch){ok(t+': '+title,false,'nothing changed')} } console.log('     '+t+':',seen.join('; ')); }
   ok('config differs from stock',!!await cfg()); await click(p,'Paint',{role:'tab'}); await p.waitForTimeout(300);
   await p.locator('.picker-field').scrollIntoViewIfNeeded(); const f=await p.locator('.picker-field').boundingBox(); const a=await cfg(); await p.mouse.click(f.x+f.width*.8,f.y+f.height*.2); await p.waitForTimeout(100); ok('free colour picker',a!==await cfg());
   const [dl]=await Promise.all([p.waitForEvent('download'),click(p,'Picture')]); ok('picture download',/g82-m4/.test(dl.suggestedFilename()));
   await p.getByRole('button',{name:/factory form/}).click(); await p.waitForTimeout(200); const z=await cfg(); ok('back to factory',await p.evaluate(()=>!!document.querySelector('.bench footer button').disabled),String(z).slice(0,80));
   await p.locator('.studio-pick select').selectOption('isetta-250'); await p.waitForURL(/isetta/); await arrived(p); ok('other car',true); await p.close(); },
- async lists(){ const p=await mk(); await go(p,'/collection'); await p.waitForSelector('.card'); const n=()=>p.locator('.card').count(); const all=await n(); ok('all cards',all===116,String(all));
-  await p.locator('#q').fill('v10'); await p.waitForTimeout(200); const v=await n(); ok('search V10',v>0&&v<20,String(v)); await click(p,'Clear filters'); await p.waitForTimeout(200); ok('cleared',await n()===116);
+ async lists(){ const p=await mk(); await go(p,'/collection'); await p.waitForSelector('.card'); const n=()=>p.locator('.card').count(); const all=await n(); ok('all cards',all===117,String(all));
+  await p.locator('#q').fill('v10'); await p.waitForTimeout(200); const v=await n(); ok('search V10',v>0&&v<20,String(v)); await click(p,'Clear filters'); await p.waitForTimeout(200); ok('cleared',await n()===117);
   const sel=p.locator('.tools select'); for(let i=0;i<await sel.count();i++){ const lab=await sel.nth(i).evaluate(e=>e.closest('label')?.innerText.split('\n')[0]??e.id); const vals=await sel.nth(i).locator('option').evaluateAll(o=>o.map(x=>x.value)); const res=[]; for(const x of vals){await sel.nth(i).selectOption(x); await p.waitForTimeout(30); res.push(await n());} ok('filter '+lab,res.every(r=>r>0),res.join()); console.log('       ',vals.map((x,i)=>x+':'+res[i]).join(' ')); await sel.nth(i).selectOption(vals[0]); }
-  await p.getByRole('checkbox').first().click(); await p.waitForTimeout(100); ok('3D only',await n()===17,String(await n())); await p.getByRole('checkbox').first().click();
-  await p.waitForTimeout(300); ok('photo cards',await p.locator('.card .shot').count()===115,String(await p.locator('.card .shot').count())); await p.getByRole('checkbox').nth(1).click(); await p.waitForTimeout(150); ok('side views',await p.locator('.card .shot').count()===0&&await n()===116);
+  await p.getByRole('checkbox').first().click(); await p.waitForTimeout(100); ok('3D only',await n()===18,String(await n())); await p.getByRole('checkbox').first().click();
+  await p.waitForTimeout(300); ok('photo cards',await p.locator('.card .shot').count()===115,String(await p.locator('.card .shot').count())); await p.getByRole('checkbox').nth(1).click(); await p.waitForTimeout(150); ok('side views',await p.locator('.card .shot').count()===0&&await n()===117);
   await p.goto(B+'/vehicle/e60-m5'); await p.waitForSelector(".photo-frame[data-seen='true']"); ok('photo with credit',/Photograph by .+Wikimedia Commons/.test(await p.locator('.photo figcaption').innerText()));
   photos='fail'; await p.goto(B+'/vehicle/e60-m5'); await p.waitForTimeout(900); ok('no gap without photo',await p.locator('.photo').count()===0&&await p.locator('.v-draw').count()===1); photos='show';
   await p.goto(B+'/about'); await p.locator('.credits summary').click(); ok('all credits',await p.locator('.credits li').count()===115);
@@ -63,7 +64,7 @@ let bad=0; const ok=(n,c,x='')=>{ if(!c) bad++; console.log((c?'ok   ':'FAIL ')+
   await go(p,'/museum'); await p.waitForSelector('main a[href^="/museum/"]'); ok('floor plan',await p.locator('main a[href^="/museum/"]').count()>=9); await go(p,'/vehicle/e36-m3'); await p.waitForSelector('.v-draw'); ok('vehicle without model',await p.locator('.v-draw').count()>0); await p.close(); },
  async lab(){ const p=await mk(); await go(p,'/engineering/engines'); await p.waitForSelector('.spots li',{state:'attached'}); 
   for(const e of ['S58','S55','N55','S54','S65','S85','B58']){ await click(p,e,{role:'radio'}); await p.waitForTimeout(500); ok('engine '+e,await p.evaluate(()=>__world.extra.children.length===1)); }
-  const topics=['Turbocharging','Transmission','Suspension','Brakes','Aerodynamics','xDrive','Hybrid','Electric drive'];
+  const topics=(process.argv[3]||'Turbocharging,Transmission,Suspension,Brakes,Aerodynamics,xDrive,Hybrid,Electric drive').split(',');
   for(const t of topics){ await p.locator('.lab-topics a',{hasText:t}).click(); await p.waitForFunction(()=>__stage.getState().ready&&__world.extra.children.length===1&&document.querySelectorAll('.spots li').length===3,null,{timeout:45000}); await p.waitForTimeout(500);
    const bs=p.locator('.lab-panel [role=radio], .lab-panel .btn'); for(let i=0;i<await bs.count();i++){await bs.nth(i).click(); await p.waitForTimeout(60);} const sl=p.locator('.lab-panel input[type=range]'); for(let i=0;i<await sl.count();i++){await sl.nth(i).focus(); await p.keyboard.press('End'); await p.waitForTimeout(60);} await p.waitForTimeout(500);
    const r=await p.locator('.lab-panel [data-read]').allInnerTexts(); await p.locator('.spots button').first().evaluate(e=>e.click()); await p.waitForTimeout(150); ok(t,!r.includes('…')&&await p.locator('.spot-card').count()===1,r.join()); if(r.length)console.log('      ',r.join(' / ')); }

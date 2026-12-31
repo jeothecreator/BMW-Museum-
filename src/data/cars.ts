@@ -189,6 +189,17 @@ export const CARS: CarModel[] = [
     ],
   },
   {
+    id: 'g42-m240i', vehicle: 'g42-m240i', name: 'BMW M240i xDrive', short: 'M240i', year: '2021', plate: 'M M 240', line: 'A straight-six, a short wheelbase and a proper boot lid.', ...NOW,
+    paints: [p('Thundernight', '#3B2149', 'metallic'), P.alpine, P.portimao, p('Brooklyn Grey', '#8B9093', 'metallic', 'C4P'), P.sapphire, p('Melbourne Red', '#8E1220', 'metallic', 'A75'), p('Mineral Grey', '#55585C', 'metallic', 'B39')],
+    stock: cfg({ paint: p('Thundernight', '#3B2149', 'metallic'), rim: 'm_double', rimFinish: 'graphite', caliper: '#1D4FA0', seat: 'sport', leather: 'nappa', leatherColor: '#17181A', leatherColor2: '#17181A', stitch: '#2F6FC0', roof: 'body', mirrors: 'black', brightwork: 'black', spoiler: 'lip', trim: 'aluminium', steering: 'm_modern' }),
+    hotspots: [
+      { at: 'headlight', title: 'One round eye a side', text: 'Each headlamp has a single projector, a nod to the round lamps of the 1966 1600-2.' },
+      { at: 'engine', title: 'B58', text: 'A 2,998 cc straight-six with one twin-scroll turbocharger, 374 PS and 500 Nm. It was the only car in its class with six cylinders.' },
+      { at: 'grille', title: 'Kidneys that breathe', text: 'Upright flaps behind the frame open only when the engine needs cooling air.' },
+      { at: 'wheel', title: 'Close to fifty-fifty', text: 'Rear-biased all-wheel drive, an M Sport differential and nearly equal weight on both axles.' },
+    ],
+  },
+  {
     id: 'g82-m4', vehicle: 'g82-m4', name: 'BMW M4 Competition', short: 'M4', year: '2021', plate: 'M M 4', line: 'Five hundred and ten horsepower, and nothing shy about it.', ...NOW,
     paints: [P.saopaulo, P.isleofman, P.toronto, P.portimao, P.alpine, P.brooklyn, P.skyscraper, P.sapphire],
     stock: cfg({ paint: P.isleofman, rim: 'm_v', rimFinish: 'black', caliper: '#1D4FA0', seat: 'bucket', leather: 'merino', leatherColor: '#C5501C', leatherColor2: '#121315', stitch: '#E8E9EA', roof: 'carbon', mirrors: 'black', brightwork: 'black', spoiler: 'lip', trim: 'carbon', steering: 'm_modern' }),

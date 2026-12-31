@@ -75,7 +75,7 @@ export default function Collection() {
       <main className="page solid collection">
         <header className="wrap">
           <h1 className="title">The collection</h1>
-          <p className="lede">{VEHICLES.length} cars from 1929 to 2026. Seventeen of them can be opened in 3D.</p>
+          <p className="lede">{VEHICLES.length} cars from 1929 to 2026. Eighteen of them can be opened in 3D.</p>
         </header>
         <div className="tools">
           <div className="wrap">

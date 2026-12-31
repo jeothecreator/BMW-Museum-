@@ -27,6 +27,7 @@ class Body:
         self.front_y = as_curve(S["front_y"], 0.05)
         self.rear_z = as_curve(S["rear_z"], g("rear_sm", 0.018))
         self.rear_y = as_curve(S["rear_y"], 0.05)
+        self.front_k, self.rear_k = (as_curve(g(k, 1.0), 0.05) for k in ("front_k", "rear_k"))  # how far the corners round off, by height
         self.bottom = as_curve(g("bottom", 0.16), 0.05)
         self.r_sh = as_curve(g("r_shoulder", 0.09), 0.1)
         self.r_fr = g("r_front", 0.10)
@@ -112,8 +113,9 @@ class Body:
         top = (z - self.deck_z(x, y)) / np.sqrt(1 + self.deck.d(x) ** 2)
         side = y - self.half_width(x, z)
         fz, rz = self.front_z(z), self.rear_z(z)
-        fr = (fz + self.front_y(y) - x) / np.sqrt(1 + np.minimum(self.front_z.d(z) ** 2, 9) + self.front_y.d(y) ** 2)
-        rr = (x - rz + self.rear_y(y)) / np.sqrt(1 + np.minimum(self.rear_z.d(z) ** 2, 9) + self.rear_y.d(y) ** 2)
+        kf, kr = self.front_k(z), self.rear_k(z)
+        fr = (fz + kf * self.front_y(y) - x) / np.sqrt(1 + np.minimum(self.front_z.d(z) ** 2, 9) + (kf * self.front_y.d(y)) ** 2)
+        rr = (x - rz + kr * self.rear_y(y)) / np.sqrt(1 + np.minimum(self.rear_z.d(z) ** 2, 9) + (kr * self.rear_y.d(y)) ** 2)
         bt = self.bottom(x) - z
         f = smax(top, side, self.r_sh(x))
         front = smax(smax(top, fr, self.r_ft), smax(side, fr, self.r_fr), 0.02)
@@ -137,6 +139,7 @@ class Body:
     def gh(self, P):
         f = smax(self.top_gh(P), self.side_gh(P), self.r_cant)
         f = np.maximum(f, P[:, 0] - self.x_tail + self.rear_y(np.abs(P[:, 1])) + 0.03)  # never runs out past the tail
+        f = np.maximum(f, P[:, 0] - self.rear_z(P[:, 2]) + self.rear_k(P[:, 2]) * self.rear_y(np.abs(P[:, 1])) + 0.01)
         return np.maximum(f, self.zbelt(P[:, 0]) - 0.22 - P[:, 2])  # stops inside the lower body
 
     def wells(self, P, grow=0.035):

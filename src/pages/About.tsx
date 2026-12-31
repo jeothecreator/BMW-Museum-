@@ -22,7 +22,7 @@ export default function About() {
           <p className="lede">This is an independent, non-commercial tribute to BMW’s cars. It is not run, sponsored or endorsed by BMW AG. BMW, the roundel, M and the model names are trademarks of BMW AG and are used here only to identify the cars.</p>
 
           <h2 className="head">The 3D cars</h2>
-          <p>The {CARS.length} cars you can open are original models made for this site. They were built from published dimensions, proportions and descriptions of each car, not from manufacturer data. Proportions, hinges, engines and cabins follow the real cars, but small details are simplified. Where the text says “museum render”, the picture shows one of these models.</p>
+          <p>The {CARS.length} cars you can open are original models made for this site. They were built from published dimensions, proportions and descriptions of each car, not from manufacturer data. The M240i was also measured against BMW’s press photographs. Proportions, hinges, engines and cabins follow the real cars, but small details are simplified. Where the text says “museum render”, the picture shows one of these models.</p>
           <p>The other {VEHICLES.length - CARS.length} cars have no 3D model. They have a photograph and a drawing to scale, made from their length, height and wheelbase with a generic outline for their body type.</p>
 
           <h2 className="head">The photographs</h2>

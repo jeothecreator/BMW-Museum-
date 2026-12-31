@@ -1,6 +1,6 @@
 # The BMW Museum
 
-An interactive digital museum in the browser. Nine halls, seventeen cars you can walk around, open, sit in and configure in 3D, a catalogue of 116 cars, a timeline with an entry for every year from 1916 to 2026, and working models of engines, turbochargers, gearboxes, brakes and drivetrains.
+An interactive digital museum in the browser. Nine halls, eighteen cars you can walk around, open, sit in and configure in 3D, a catalogue of 117 cars, a timeline with an entry for every year from 1916 to 2026, and working models of engines, turbochargers, gearboxes, brakes and drivetrains.
 
 This is an independent, non-commercial tribute. It is not run, sponsored or endorsed by BMW AG. BMW, M and the model names are trademarks of BMW AG and are used only to identify the cars.
 
@@ -37,11 +37,11 @@ One canvas stays alive for the whole visit. `src/three/world.ts` decides what st
 
 ## The cars
 
-All seventeen models were made for this project from published dimensions, proportions and descriptions, with the scripts in `tools/carlab`. They are not manufacturer data and not copies of existing models. Small details are simplified. The other 99 cars in the catalogue have no 3D model, and their pages say so. They have a photograph and a drawing to scale.
+All eighteen models were made for this project from published dimensions, proportions and descriptions, with the scripts in `tools/carlab`. The M240i was also measured against BMW press photographs. They are not manufacturer data and not copies of existing models. Small details are simplified. The other 99 cars in the catalogue have no 3D model, and their pages say so. They have a photograph and a drawing to scale.
 
 ## The photographs
 
-`src/data/photos.ts` lists one photograph from Wikimedia Commons for 115 of the 116 cars, with its author and licence. They were chosen by how widely Wikipedia uses them and by the "Quality image" seal, not by eye, so look through them once. Visitors' browsers load them from Wikimedia, which allows this but recommends keeping copies: a file there can be renamed or replaced. If a photograph cannot be loaded, the page shows the drawing instead.
+`src/data/photos.ts` lists one photograph from Wikimedia Commons for 115 of the 117 cars, with its author and licence. They were chosen by how widely Wikipedia uses them and by the "Quality image" seal, not by eye, so look through them once. Visitors' browsers load them from Wikimedia, which allows this but recommends keeping copies: a file there can be renamed or replaced. If a photograph cannot be loaded, the page shows the drawing instead.
 
 ## The figures
 
