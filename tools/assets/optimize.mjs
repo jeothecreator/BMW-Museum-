@@ -15,7 +15,7 @@ const out = args.find((a) => a.startsWith('--out='))?.slice(6) ?? '.';
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 
 // error budget in metres, by finish: what reflects needs the most care
-const BUDGET = { paint: 0.0005, paint_roof: 0.0005, glass: 0.0005, chrome: 0.0007, rim: 0.0035, rubber: 0.0012, void: 0.006, underbody: 0.005, carpet: 0.004, headliner: 0.003, trim_black: 0.0012, tyre: 0.0012, leather: 0.0012, leather2: 0.0012, dash: 0.0012, engine: 0.0015, metal_dark: 0.0018 };
+const BUDGET = { paint: 0.00025, paint_roof: 0.00025, glass: 0.0003, chrome: 0.0007, rim: 0.0035, rubber: 0.0012, void: 0.006, underbody: 0.005, carpet: 0.004, headliner: 0.003, trim_black: 0.0012, tyre: 0.0012, leather: 0.0012, leather2: 0.0012, dash: 0.0012, engine: 0.0015, metal_dark: 0.0018 };
 
 for (const file of args.filter((a) => !a.startsWith('--'))) {
   const doc = await io.read(file);
@@ -34,7 +34,7 @@ for (const file of args.filter((a) => !a.startsWith('--'))) {
       }
       const mat = prim.getMaterial().getName();
       const err = (BUDGET[mat] ?? 0.0010) * (lib === 'rims' && mat !== 'rim' ? 3 : 1);
-      const w = 0.018;
+      const w = 0.12; // weight of the normals: reflections show the smallest kink
       const [S] = MeshoptSimplifier.simplifyWithAttributes(I, new Float32Array(pos.getArray()), 3, A, 4, [w, w, w, 0.012], null, 0, err, ['ErrorAbsolute']);
       before += I.length / 3; after += S.length / 3;
       idx.setArray(n > 65535 ? new Uint32Array(S) : new Uint16Array(S));

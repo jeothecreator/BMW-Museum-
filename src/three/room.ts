@@ -180,19 +180,21 @@ export class EnvBlend {
       new ShaderMaterial({
         uniforms: { a: { value: null }, b: { value: null }, m: { value: 0 }, g: { value: 1 }, car: { value: 0 } },
         vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }',
-        // Cars get a photographer's version of the room: a dark horizon, a calmer floor and long
-        // strips of light, which is what makes the shape of a body panel readable.
+        // Cars get a photographer's version of the room, which is what makes the shape of a body panel readable.
         fragmentShader: /* glsl */ `
           varying vec2 u; uniform sampler2D a, b; uniform float m, g, car;
           void main(){
             vec3 c = mix(texture2D(a, u).rgb, texture2D(b, u).rgb * g, m);
             if (car > 0.) {
               float el = (u.y - .5) * 180., az = u.x * 6.28318;
-              c = .75 * pow(c / .75, vec3(1.25));
-              c *= mix(1., .5, smoothstep(3., -14., el));
-              c *= 1. - .62 * smoothstep(17., 9., el) * smoothstep(-9., -1., el);
-              float strip = smoothstep(17.5, 21., el) * smoothstep(29., 25.5, el) * smoothstep(.32, .38, abs(sin(az * 2. + .5)));
-              c = mix(c, vec3(1., .99, .975) * mix(4.2, 2.6, m), strip * .9);
+              // the room lends its colour; the light itself is one ring of softboxes under a pale ceiling, with a clean
+              // lower edge and a dark horizon below it, so highlights run along a panel without breaking up
+              vec3 tint = mix(vec3(1.), (c + .15) / (dot(c, vec3(.3, .6, .1)) + .15), .5);
+              float sky = mix(.30, .80, smoothstep(6., 27., el)) + (.75 + .25 * cos(az * 2.)) * smoothstep(38., 60., el);
+              sky += (6.4 + 1.2 * cos(az * 2.)) * smoothstep(30., 33.5, el) * smoothstep(50., 40., el);
+              float ground = mix(.10, .58, smoothstep(-3., -34., el));
+              float l = mix(ground, sky, smoothstep(-2.5, 5., el));
+              c = tint * l * mix(1., .72, m);
             }
             gl_FragColor = vec4(c, 1.);
           }`,
